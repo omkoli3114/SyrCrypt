@@ -1,6 +1,6 @@
 <div align="center">
 
-<h1>🔐 Qryptex</h1>
+<h1>🔐 SyrCrypt</h1>
 
 <p><strong>Post-quantum encryption for the modern developer.</strong><br>
 Local. Open-source. Quantum-safe. No servers. No API keys. No compromise.</p>
@@ -14,27 +14,27 @@ Local. Open-source. Quantum-safe. No servers. No API keys. No compromise.</p>
 
 <br/>
 
-<img src="docs/demo.svg" alt="Qryptex CLI demo — genkey, encrypt, decrypt" width="680"/>
+<img src="docs/demo.svg" alt="SyrCrypt CLI demo — genkey, encrypt, decrypt" width="680"/>
 
 </div>
 
 ---
 
-## What is Qryptex?
+## What is SyrCrypt?
 
-Qryptex is a **local, open-source Post-Quantum Cryptography SDK** for developers who want to protect their data against both classical and quantum computer attacks — today, not someday.
+SyrCrypt is a **local, open-source Post-Quantum Cryptography SDK** for developers who want to protect their data against both classical and quantum computer attacks — today, not someday.
 
 > **Quantum computers will break RSA, ECDSA, and Diffie-Hellman.**  
 > NIST finalized post-quantum standards in 2024.  
-> Qryptex is the simplest way to adopt them.
+> SyrCrypt is the simplest way to adopt them.
 
 **Everything runs on your machine.** No cloud. No API. No data leaves your system.
 
 ---
 
-## Why Qryptex?
+## Why SyrCrypt?
 
-| Problem | Qryptex Solution |
+| Problem | SyrCrypt Solution |
 |---|---|
 | RSA/ECC will be broken by quantum computers | Uses **ML-KEM-768** (NIST FIPS 203) |
 | Most crypto SDKs require cloud APIs | **100% local** — runs entirely on your machine |
@@ -274,7 +274,7 @@ Areas where help is especially welcome:
 
 ## License
 
-MIT © Qryptex Contributors
+MIT © SyrCrypt Contributors
 
 ---
 
