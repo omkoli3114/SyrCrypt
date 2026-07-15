@@ -1,29 +1,51 @@
 {
-  "name": "pqc-secure-js",
-  "version": "0.1.0",
-  "description": "JavaScript SDK for PQC Secure — quantum-safe local file encryption (coming soon)",
-  "main": "src/index.js",
+  "name": "syrcrypt",
+  "version": "0.2.0",
+  "description": "JavaScript/TypeScript SDK for SyrCrypt — quantum-safe local file encryption using ML-KEM-768 and AES-256-GCM",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "test": "node --experimental-vm-modules node_modules/.bin/jest"
+    "build": "tsc",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "lint": "eslint src/**/*.ts",
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\""
   },
   "keywords": [
     "post-quantum",
     "cryptography",
     "ml-kem",
+    "ml-kem-768",
+    "aes-gcm",
     "encryption",
     "security"
   ],
-  "author": "PQC Secure Contributors",
+  "author": "SyrCrypt Contributors",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/pqc-secure/pqc-secure"
+  "dependencies": {
+    "@noble/post-quantum": "^0.2.0"
   },
   "devDependencies": {
-    "jest": "^29.0.0"
+    "@types/jest": "^29.5.12",
+    "@types/node": "^20.11.24",
+    "@typescript-eslint/eslint-plugin": "^7.1.0",
+    "@typescript-eslint/parser": "^7.1.0",
+    "eslint": "^8.57.0",
+    "jest": "^29.7.0",
+    "prettier": "^3.2.5",
+    "ts-jest": "^29.1.2",
+    "typescript": "^5.3.3"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
   }
 }
