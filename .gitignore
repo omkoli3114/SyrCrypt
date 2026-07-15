@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+
+# Virtual environments
+.venv/
+venv/
+env/
+.env
+
+# pytest / coverage
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Editable install artifacts
+*.egg-link
+*.editable*
+pip-*.json
+
+# Key files — NEVER commit private keys
+*.key
+*.pem
+*.p8
+*.p12
+
+# Encrypted / test output files
+*.pqc
+*.bin
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.DS_Store
+
+# Temp files from decrypt operation
+.pqc_decrypt_tmp_*
+
+# Docs build output (if added later)
+docs/_build/
+site/
+
+# Node (js-sdk)
+js-sdk/node_modules/
+js-sdk/.env

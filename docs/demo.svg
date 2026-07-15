@@ -1,0 +1,205 @@
+<svg width="680" height="352" viewBox="0 0 680 352" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<style>
+  /* ── Base styles ── */
+  .f { font-family: 'Courier New', Courier, monospace; font-size: 13px; }
+  .p { fill: #3fb950; }   /* green  – prompt $ and ✓  */
+  .c { fill: #e6edf3; }   /* white  – general text    */
+  .l { fill: #58a6ff; }   /* blue   – [pqc] label     */
+  .y { fill: #e3b341; }   /* yellow – paths / arrows  */
+  .d { fill: #8b949e; }   /* dim    – secondary text  */
+  .k { fill: #79c0ff; }   /* cyan   – command keyword */
+
+  /* ── Blinking cursor ── */
+  .bl { animation: blink 1s step-end infinite; }
+  @keyframes blink { 0%,49%{ opacity:1 } 50%,100%{ opacity:0 } }
+
+  /* ── Cursor group show/hide (parent composites with child blink) ──
+     Total loop: 14 s
+     cmd1 types:  0.35 s →  2.0 s  = 2.5 % → 14.3 %
+     cmd2 types:  3.5 s →  5.1 s  = 25 %  → 36.4 %
+     cmd3 types:  6.3 s →  7.9 s  = 45 %  → 56.4 %
+     fade-out:   10.0 s → 11.0 s  = 71.4 % → 78.6 %
+  */
+  #cg1 { animation: cs1 14s infinite; }
+  #cg2 { animation: cs2 14s infinite; }
+  #cg3 { animation: cs3 14s infinite; }
+  @keyframes cs1 { 0%,2%{opacity:0} 2.5%,13%{opacity:1} 14%{opacity:0} 100%{opacity:0} }
+  @keyframes cs2 { 0%,24.5%{opacity:0} 25%,35%{opacity:1} 36%{opacity:0} 100%{opacity:0} }
+  @keyframes cs3 { 0%,44.5%{opacity:0} 45%,55.5%{opacity:1} 57%{opacity:0} 100%{opacity:0} }
+
+  /* ── Typing reveal (clip-path left→right) ── */
+  .t1,.t2,.t3 { clip-path: inset(0 100% 0 0); }
+  .t1 { animation: ty1 14s infinite; }
+  .t2 { animation: ty2 14s infinite; }
+  .t3 { animation: ty3 14s infinite; }
+  @keyframes ty1 {
+    0%,2%  { clip-path:inset(0 100% 0 0); opacity:1 }
+    14%    { clip-path:inset(0   0% 0 0); opacity:1 }
+    71%    { clip-path:inset(0   0% 0 0); opacity:1 }
+    79%    { clip-path:inset(0   0% 0 0); opacity:0 }
+    100%   { clip-path:inset(0 100% 0 0); opacity:0 }
+  }
+  @keyframes ty2 {
+    0%,25% { clip-path:inset(0 100% 0 0); opacity:1 }
+    36%    { clip-path:inset(0   0% 0 0); opacity:1 }
+    71%    { clip-path:inset(0   0% 0 0); opacity:1 }
+    79%    { clip-path:inset(0   0% 0 0); opacity:0 }
+    100%   { clip-path:inset(0 100% 0 0); opacity:0 }
+  }
+  @keyframes ty3 {
+    0%,45% { clip-path:inset(0 100% 0 0); opacity:1 }
+    57%    { clip-path:inset(0   0% 0 0); opacity:1 }
+    71%    { clip-path:inset(0   0% 0 0); opacity:1 }
+    79%    { clip-path:inset(0   0% 0 0); opacity:0 }
+    100%   { clip-path:inset(0 100% 0 0); opacity:0 }
+  }
+
+  /* ── Output line fade-in ── */
+  .o1,.o2,.o3,.o4,.o5,.o6,.o7,.o8 { opacity:0; }
+  .o1 { animation: ao1 14s infinite; }
+  .o2 { animation: ao2 14s infinite; }
+  .o3 { animation: ao3 14s infinite; }
+  .o4 { animation: ao4 14s infinite; }
+  .o5 { animation: ao5 14s infinite; }
+  .o6 { animation: ao6 14s infinite; }
+  .o7 { animation: ao7 14s infinite; }
+  .o8 { animation: ao8 14s infinite; }
+  @keyframes ao1 { 0%,14%{opacity:0} 16%,71%{opacity:1} 79%{opacity:0} 100%{opacity:0} }
+  @keyframes ao2 { 0%,15.5%{opacity:0} 17%,71%{opacity:1} 79%{opacity:0} 100%{opacity:0} }
+  @keyframes ao3 { 0%,17%{opacity:0} 18.5%,71%{opacity:1} 79%{opacity:0} 100%{opacity:0} }
+  @keyframes ao4 { 0%,18.5%{opacity:0} 20%,71%{opacity:1} 79%{opacity:0} 100%{opacity:0} }
+  @keyframes ao5 { 0%,36.5%{opacity:0} 38%,71%{opacity:1} 79%{opacity:0} 100%{opacity:0} }
+  @keyframes ao6 { 0%,38%{opacity:0} 39.5%,71%{opacity:1} 79%{opacity:0} 100%{opacity:0} }
+  @keyframes ao7 { 0%,57%{opacity:0} 59%,71%{opacity:1} 79%{opacity:0} 100%{opacity:0} }
+  @keyframes ao8 { 0%,58.5%{opacity:0} 60%,71%{opacity:1} 79%{opacity:0} 100%{opacity:0} }
+</style>
+</defs>
+
+<!-- ═══ WINDOW FRAME ═══ -->
+<rect width="680" height="352" rx="10" fill="#0d1117"/>
+
+<!-- Title bar -->
+<rect width="680" height="40" rx="10" fill="#161b22"/>
+<rect y="30" width="680" height="10" fill="#161b22"/>
+<line x1="0" y1="40" x2="680" y2="40" stroke="#21262d" stroke-width="1"/>
+
+<!-- Traffic lights -->
+<circle cx="22" cy="20" r="6" fill="#ff5f56"/>
+<circle cx="44" cy="20" r="6" fill="#ffbd2e"/>
+<circle cx="66" cy="20" r="6" fill="#27c93f"/>
+
+<!-- Window title -->
+<text x="340" y="25" text-anchor="middle"
+      font-family="'Courier New',Courier,monospace" font-size="12" fill="#484f58">
+  pqc — quantum-safe encryption
+</text>
+
+<!-- ═══ SECTION 1 — genkey ═══ -->
+
+<!-- Blinking cursor before cmd1 starts typing -->
+<g id="cg1">
+  <rect class="bl" x="16" y="56" width="7" height="16" fill="#3fb950" rx="1"/>
+</g>
+
+<!-- Command 1 text (typing reveal via clip-path) -->
+<text class="f t1" x="16" y="70">
+  <tspan class="p">$</tspan>
+  <tspan class="c"> pqc </tspan>
+  <tspan class="k">genkey</tspan>
+  <tspan class="c"> --output-dir ./keys --name alice</tspan>
+</text>
+
+<!-- Output lines -->
+<text class="f o1" x="16" y="92">
+  <tspan class="l">[pqc]</tspan><tspan class="d"> Generating ML-KEM-768 keypair …</tspan>
+</text>
+<text class="f o2" x="16" y="114">
+  <tspan class="l">[pqc]</tspan>
+  <tspan class="p"> ✓ </tspan>
+  <tspan class="d">Public key  </tspan>
+  <tspan class="y">→</tspan>
+  <tspan class="c"> alice_public.key</tspan>
+</text>
+<text class="f o3" x="16" y="136">
+  <tspan class="l">[pqc]</tspan>
+  <tspan class="p"> ✓ </tspan>
+  <tspan class="d">Private key </tspan>
+  <tspan class="y">→</tspan>
+  <tspan class="c"> alice_private.key</tspan>
+</text>
+<text class="f o4" x="16" y="158">
+  <tspan class="l">[pqc]</tspan>
+  <tspan class="d"> Done. Keep your private key safe!</tspan>
+</text>
+
+<!-- Divider -->
+<line class="o4" x1="16" y1="173" x2="664" y2="173" stroke="#21262d" stroke-width="1"/>
+
+<!-- ═══ SECTION 2 — encrypt ═══ -->
+
+<g id="cg2">
+  <rect class="bl" x="16" y="179" width="7" height="16" fill="#3fb950" rx="1"/>
+</g>
+
+<text class="f t2" x="16" y="193">
+  <tspan class="p">$</tspan>
+  <tspan class="c"> pqc </tspan>
+  <tspan class="k">encrypt</tspan>
+  <tspan class="c"> secret.txt out.pqc alice_public.key</tspan>
+</text>
+
+<text class="f o5" x="16" y="215">
+  <tspan class="l">[pqc]</tspan>
+  <tspan class="c"> Encrypting </tspan>
+  <tspan class="y">'secret.txt'</tspan>
+  <tspan class="c"> …</tspan>
+</text>
+<text class="f o6" x="16" y="237">
+  <tspan class="l">[pqc]</tspan>
+  <tspan class="p"> ✓ </tspan>
+  <tspan class="d">Encrypted </tspan>
+  <tspan class="y">→</tspan>
+  <tspan class="c"> out.pqc</tspan>
+</text>
+
+<!-- Divider -->
+<line class="o6" x1="16" y1="252" x2="664" y2="252" stroke="#21262d" stroke-width="1"/>
+
+<!-- ═══ SECTION 3 — decrypt ═══ -->
+
+<g id="cg3">
+  <rect class="bl" x="16" y="258" width="7" height="16" fill="#3fb950" rx="1"/>
+</g>
+
+<text class="f t3" x="16" y="272">
+  <tspan class="p">$</tspan>
+  <tspan class="c"> pqc </tspan>
+  <tspan class="k">decrypt</tspan>
+  <tspan class="c"> out.pqc recovered.txt alice_private.key</tspan>
+</text>
+
+<text class="f o7" x="16" y="294">
+  <tspan class="l">[pqc]</tspan>
+  <tspan class="c"> Decrypting </tspan>
+  <tspan class="y">'out.pqc'</tspan>
+  <tspan class="c"> …</tspan>
+</text>
+<text class="f o8" x="16" y="316">
+  <tspan class="l">[pqc]</tspan>
+  <tspan class="p"> ✓ </tspan>
+  <tspan class="d">Decrypted </tspan>
+  <tspan class="y">→</tspan>
+  <tspan class="c"> recovered.txt</tspan>
+</text>
+
+<!-- Bottom success badge -->
+<g class="o8">
+  <rect x="16" y="330" width="210" height="9" rx="4" fill="#1a3a2a"/>
+  <text x="121" y="338" text-anchor="middle"
+        font-family="'Courier New',Courier,monospace" font-size="9" fill="#3fb950">
+    ✦ plaintext recovered — encryption verified ✦
+  </text>
+</g>
+
+</svg>

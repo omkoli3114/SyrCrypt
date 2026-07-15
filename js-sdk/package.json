@@ -1,0 +1,29 @@
+{
+  "name": "pqc-secure-js",
+  "version": "0.1.0",
+  "description": "JavaScript SDK for PQC Secure — quantum-safe local file encryption (coming soon)",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-vm-modules node_modules/.bin/jest"
+  },
+  "keywords": [
+    "post-quantum",
+    "cryptography",
+    "ml-kem",
+    "encryption",
+    "security"
+  ],
+  "author": "PQC Secure Contributors",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pqc-secure/pqc-secure"
+  },
+  "devDependencies": {
+    "jest": "^29.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
