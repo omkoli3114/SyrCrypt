@@ -94,6 +94,25 @@ client.encrypt_file("contract.pdf", "contract.pqc", "keys/alice_public.key")
 client.decrypt_file("contract.pqc", "contract_recovered.pdf", "keys/alice_private.key")
 ```
 
+### JavaScript API (Node.js & TypeScript)
+
+```javascript
+import { Client } from 'syrcrypt';
+
+const client = new Client();
+
+// 1. Generate a quantum-safe keypair (one-time)
+await client.generateKeys({ outputDir: './keys', name: 'alice' });
+// → keys/alice_public.key
+// → keys/alice_private.key
+
+// 2. Encrypt any file
+await client.encryptFile('contract.pdf', 'contract.pqc', 'keys/alice_public.key');
+
+// 3. Decrypt anywhere
+await client.decryptFile('contract.pqc', 'contract_recovered.pdf', 'keys/alice_private.key');
+```
+
 ### CLI
 
 ```bash
@@ -221,7 +240,7 @@ pqc-secure/
 ├── tests/                  # 64 tests, 100% passing
 ├── examples/               # Runnable demos
 ├── docs/                   # API reference, CLI, file format spec
-└── js-sdk/                 # JavaScript SDK (coming soon)
+└── js-sdk/                 # JavaScript SDK (v0.2 ESM/TypeScript)
 ```
 
 ---
@@ -253,8 +272,8 @@ Full reference: [`docs/cli.md`](docs/cli.md)
 ## Roadmap
 
 - [x] **v0.1** — Python SDK (ML-KEM-768 + AES-256-GCM + `.pqc` format + CLI)
-- [ ] **v0.2** — JavaScript SDK (Web Crypto API + Node.js)
-- [ ] **v0.3** — Cross-language `.pqc` interop (Python ↔ JS)
+- [x] **v0.2** — JavaScript SDK (Node.js First, browser-compatible architecture)
+- [ ] **v0.3** — Cross-language `.pqc` interop (Python ↔ JS validation tests)
 - [ ] **v0.4** — File streaming for large files (multi-GB)
 - [ ] **v0.5** — Key derivation (HKDF) and key rotation
 - [ ] **v1.0** — Stable API, audit-ready
@@ -283,7 +302,6 @@ Contributions are welcome!
 5. Open a Pull Request
 
 Areas where help is especially welcome:
-- **JavaScript SDK** implementation
 - **Go / Rust SDK** bindings
 - **Benchmarks** and performance analysis
 - **Documentation** improvements
