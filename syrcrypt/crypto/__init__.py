@@ -1,6 +1,6 @@
 """PQC Secure — crypto sub-package."""
 
-from pqc_secure.crypto.kem import (
+from syrcrypt.crypto.kem import (
     KEM_ALGORITHM,
     KEM_CIPHERTEXT_SIZE,
     PRIVATE_KEY_SIZE,
@@ -10,7 +10,7 @@ from pqc_secure.crypto.kem import (
     encapsulate,
     generate_keypair,
 )
-from pqc_secure.crypto.symmetric import (
+from syrcrypt.crypto.symmetric import (
     NONCE_SIZE,
     aes_gcm_decrypt,
     aes_gcm_encrypt,

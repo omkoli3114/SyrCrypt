@@ -18,7 +18,7 @@ import re
 import stat
 from pathlib import Path
 
-from pqc_secure.exceptions import PQCKeyError
+from syrcrypt.exceptions import PQCKeyError
 
 logger = logging.getLogger(__name__)
 

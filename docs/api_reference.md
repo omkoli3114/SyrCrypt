@@ -5,7 +5,7 @@
 The primary entry point for the SDK.
 
 ```python
-from pqc_secure import Client
+from syrcrypt import Client
 
 client = Client(key_name="key")
 ```
@@ -93,7 +93,7 @@ client.decrypt_file("report.pqc", "report_recovered.pdf", "keys/alice_private.ke
 All exceptions are subclasses of `PQCError`.
 
 ```python
-from pqc_secure import PQCError, PQCDecryptionError, PQCFormatError, PQCKeyError, PQCEncryptionError
+from syrcrypt import PQCError, PQCDecryptionError, PQCFormatError, PQCKeyError, PQCEncryptionError
 ```
 
 | Exception | When raised |
@@ -107,7 +107,7 @@ from pqc_secure import PQCError, PQCDecryptionError, PQCFormatError, PQCKeyError
 **Recommended error handling pattern:**
 
 ```python
-from pqc_secure import Client, PQCDecryptionError, PQCFormatError, PQCKeyError
+from syrcrypt import Client, PQCDecryptionError, PQCFormatError, PQCKeyError
 
 client = Client()
 try:

@@ -41,7 +41,7 @@ import struct
 from dataclasses import dataclass
 from typing import ClassVar
 
-from pqc_secure.exceptions import PQCFormatError
+from syrcrypt.exceptions import PQCFormatError
 
 logger = logging.getLogger(__name__)
 
@@ -115,9 +115,9 @@ def serialize(
     Parameters
     ----------
     kem_ciphertext:
-        KEM ciphertext from :func:`~pqc_secure.crypto.kem.encapsulate`.
+        KEM ciphertext from :func:`~syrcrypt.crypto.kem.encapsulate`.
     nonce:
-        AES-GCM nonce (12 bytes) from :func:`~pqc_secure.crypto.symmetric.aes_gcm_encrypt`.
+        AES-GCM nonce (12 bytes) from :func:`~syrcrypt.crypto.symmetric.aes_gcm_encrypt`.
     payload:
         AES-GCM ciphertext + auth tag.
     algorithm:

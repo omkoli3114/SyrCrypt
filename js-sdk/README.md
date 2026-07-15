@@ -25,4 +25,4 @@ await client.decryptFile('output.pqc', 'recovered.txt', 'keys/alice_private.key'
 
 ## Contributing
 
-Interested in implementing the JS SDK? See the [Python implementation](../pqc_secure/) as the reference and open a PR!
+Interested in implementing the JS SDK? See the [Python implementation](../syrcrypt/) as the reference and open a PR!

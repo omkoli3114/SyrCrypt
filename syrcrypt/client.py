@@ -14,7 +14,7 @@ Security
 
 Example
 -------
->>> from pqc_secure import Client
+>>> from syrcrypt import Client
 >>> client = Client()
 >>> client.generate_keys(output_dir="./keys")
 >>> client.encrypt_file("secret.txt", "secret.pqc", "keys/key_public.key")
@@ -29,11 +29,11 @@ import os
 import tempfile
 from pathlib import Path
 
-from pqc_secure.crypto.kem import decapsulate, encapsulate, generate_keypair
-from pqc_secure.crypto.symmetric import aes_gcm_decrypt, aes_gcm_encrypt
-from pqc_secure.exceptions import PQCDecryptionError, PQCEncryptionError, PQCFormatError
-from pqc_secure.formats.pqc_file import deserialize, serialize
-from pqc_secure.keys.manager import KeyManager
+from syrcrypt.crypto.kem import decapsulate, encapsulate, generate_keypair
+from syrcrypt.crypto.symmetric import aes_gcm_decrypt, aes_gcm_encrypt
+from syrcrypt.exceptions import PQCDecryptionError, PQCEncryptionError, PQCFormatError
+from syrcrypt.formats.pqc_file import deserialize, serialize
+from syrcrypt.keys.manager import KeyManager
 
 logger = logging.getLogger(__name__)
 

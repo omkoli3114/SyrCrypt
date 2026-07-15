@@ -18,7 +18,7 @@ import os
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from pqc_secure.exceptions import PQCDecryptionError, PQCEncryptionError
+from syrcrypt.exceptions import PQCDecryptionError, PQCEncryptionError
 
 logger = logging.getLogger(__name__)
 

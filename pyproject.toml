@@ -3,12 +3,12 @@ requires = ["setuptools>=42", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pqc-secure"
+name = "syrcrypt"
 version = "0.1.0"
 description = "A production-quality local Post-Quantum Cryptography SDK for developers"
 readme = "README.md"
 license = { file = "LICENSE" }
-authors = [{ name = "PQC Secure Contributors" }]
+authors = [{ name = "SyrCrypt Contributors" }]
 keywords = ["post-quantum", "cryptography", "ML-KEM", "AES-GCM", "encryption", "security"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -38,7 +38,7 @@ dev = [
 ]
 
 [project.scripts]
-pqc = "pqc_secure.cli.main:app"
+pqc = "syrcrypt.cli.main:app"
 
 [project.urls]
 Homepage = "https://github.com/pqc-secure/pqc-secure"
@@ -48,12 +48,12 @@ Documentation = "https://github.com/pqc-secure/pqc-secure/tree/main/docs"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["pqc_secure*"]
+include = ["syrcrypt*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-v --tb=short"
 
 [tool.coverage.run]
-source = ["pqc_secure"]
+source = ["syrcrypt"]
 omit = ["tests/*"]

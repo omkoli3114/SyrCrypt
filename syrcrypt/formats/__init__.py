@@ -1,6 +1,6 @@
 """PQC Secure — formats sub-package."""
 
-from pqc_secure.formats.pqc_file import (
+from syrcrypt.formats.pqc_file import (
     FORMAT_VERSION,
     HEADER_SIZE,
     MAGIC,

@@ -3,15 +3,15 @@ PQC Secure — Public package API.
 
 Import surface for end users::
 
-    from pqc_secure import Client
-    from pqc_secure import PQCError, PQCDecryptionError, PQCFormatError, PQCKeyError
+    from syrcrypt import Client
+    from syrcrypt import PQCError, PQCDecryptionError, PQCFormatError, PQCKeyError
 
 Everything else is considered an internal implementation detail.
 """
 
-from pqc_secure._version import __version__
-from pqc_secure.client import Client
-from pqc_secure.exceptions import (
+from syrcrypt._version import __version__
+from syrcrypt.client import Client
+from syrcrypt.exceptions import (
     PQCDecryptionError,
     PQCEncryptionError,
     PQCError,

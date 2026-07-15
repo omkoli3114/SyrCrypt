@@ -1,5 +1,5 @@
 """
-End-to-end integration tests for pqc_secure.client.Client.
+End-to-end integration tests for syrcrypt.client.Client.
 
 These tests exercise the full workflow:
   generate_keys → encrypt_file → decrypt_file → verify plaintext recovered
@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from pqc_secure import Client, PQCDecryptionError, PQCFormatError, PQCKeyError
-from pqc_secure.exceptions import PQCError
+from syrcrypt import Client, PQCDecryptionError, PQCFormatError, PQCKeyError
+from syrcrypt.exceptions import PQCError
 
 
 @pytest.fixture()
@@ -55,7 +55,7 @@ class TestGenerateKeys:
         assert priv.name == "alice_private.key"
 
     def test_key_sizes(self, tmp_path: Path, client: Client):
-        from pqc_secure.crypto.kem import PRIVATE_KEY_SIZE, PUBLIC_KEY_SIZE
+        from syrcrypt.crypto.kem import PRIVATE_KEY_SIZE, PUBLIC_KEY_SIZE
 
         pub, priv = client.generate_keys(tmp_path)
         assert pub.stat().st_size == PUBLIC_KEY_SIZE

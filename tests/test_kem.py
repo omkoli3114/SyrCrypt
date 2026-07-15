@@ -1,10 +1,10 @@
 """
-Tests for pqc_secure.crypto.kem — ML-KEM-768 operations.
+Tests for syrcrypt.crypto.kem — ML-KEM-768 operations.
 """
 
 import pytest
 
-from pqc_secure.crypto.kem import (
+from syrcrypt.crypto.kem import (
     KEM_ALGORITHM,
     KEM_CIPHERTEXT_SIZE,
     PRIVATE_KEY_SIZE,
@@ -14,7 +14,7 @@ from pqc_secure.crypto.kem import (
     encapsulate,
     generate_keypair,
 )
-from pqc_secure.exceptions import PQCDecryptionError, PQCKeyError
+from syrcrypt.exceptions import PQCDecryptionError, PQCKeyError
 
 
 class TestGenerateKeypair:

@@ -27,7 +27,7 @@ from pathlib import Path
 # Make sure the package is importable when running directly from source
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from pqc_secure import Client, PQCDecryptionError, PQCError
+from syrcrypt import Client, PQCDecryptionError, PQCError
 
 
 def main() -> None:

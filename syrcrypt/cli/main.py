@@ -26,9 +26,9 @@ from typing import Optional
 import typer
 from typing_extensions import Annotated
 
-from pqc_secure import __version__
-from pqc_secure.client import Client
-from pqc_secure.exceptions import PQCError
+from syrcrypt import __version__
+from syrcrypt.client import Client
+from syrcrypt.exceptions import PQCError
 
 # ---------------------------------------------------------------------------
 # App setup

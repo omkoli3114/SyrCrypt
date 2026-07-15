@@ -1,13 +1,13 @@
 """
-Tests for pqc_secure.crypto.symmetric — AES-256-GCM operations.
+Tests for syrcrypt.crypto.symmetric — AES-256-GCM operations.
 """
 
 import os
 
 import pytest
 
-from pqc_secure.crypto.symmetric import AES_KEY_SIZE, NONCE_SIZE, aes_gcm_decrypt, aes_gcm_encrypt
-from pqc_secure.exceptions import PQCDecryptionError, PQCEncryptionError
+from syrcrypt.crypto.symmetric import AES_KEY_SIZE, NONCE_SIZE, aes_gcm_decrypt, aes_gcm_encrypt
+from syrcrypt.exceptions import PQCDecryptionError, PQCEncryptionError
 
 
 def _random_key() -> bytes:

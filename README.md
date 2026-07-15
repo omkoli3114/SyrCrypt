@@ -46,21 +46,39 @@ SyrCrypt is a **local, open-source Post-Quantum Cryptography SDK** for developer
 
 ## Quick Start
 
-### Install
-
-```bash
-pip install pqc-secure
-```
-
-> **Prerequisite:** `liboqs` must be available. Install from [Open Quantum Safe](https://github.com/open-quantum-safe/liboqs-python):
+> **Prerequisite:** `liboqs` must be available. Install from [Open Quantum Safe](https://github.com/open-quantum-safe/liboqs-python) before installing SyrCrypt:
 > ```bash
 > pip install git+https://github.com/open-quantum-safe/liboqs-python.git
 > ```
 
+### Option 1: Install direct from GitHub (Recommended for now)
+
+No need to clone, just install directly from the source:
+
+```bash
+pip install git+https://github.com/omkoli3114/SyrCrypt.git
+```
+
+### Option 2: Clone & Install locally (Developer Mode)
+
+```bash
+git clone https://github.com/omkoli3114/SyrCrypt.git
+cd SyrCrypt
+pip install -e .
+```
+
+### Option 3: PyPI (Coming soon)
+
+Once published to PyPI, you will be able to install it globally:
+
+```bash
+pip install syrcrypt
+```
+
 ### Python API
 
 ```python
-from pqc_secure import Client
+from syrcrypt import Client
 
 client = Client()
 
@@ -152,7 +170,7 @@ See [`docs/file_format.md`](docs/file_format.md) for the full specification.
 ## Error Handling
 
 ```python
-from pqc_secure import (
+from syrcrypt import (
     Client,
     PQCDecryptionError,   # Wrong key or tampered file
     PQCFormatError,       # Invalid .pqc file
@@ -188,7 +206,7 @@ Both are **NIST-standardized**. No custom cryptography. No experimental algorith
 
 ```
 pqc-secure/
-├── pqc_secure/             # Python SDK
+├── syrcrypt/             # Python SDK
 │   ├── client.py           # Public API: Client class
 │   ├── exceptions.py       # Typed exception hierarchy
 │   ├── crypto/
