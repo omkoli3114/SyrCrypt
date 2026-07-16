@@ -7,7 +7,7 @@ Local. Open-source. Quantum-safe. No servers. No API keys. No compromise.</p>
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-64%20passed-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/tests-70%20passed-brightgreen.svg)]()
 [![Algorithm](https://img.shields.io/badge/KEM-ML--KEM--768%20%28FIPS%20203%29-blueviolet.svg)]()
 [![Symmetric](https://img.shields.io/badge/Symmetric-AES--256--GCM-blueviolet.svg)]()
 [![Status](https://img.shields.io/badge/status-Community%20Edition-orange.svg)]()
@@ -237,7 +237,7 @@ pqc-secure/
 │   │   └── manager.py      # Key file I/O
 │   └── cli/
 │       └── main.py         # pqc CLI (Typer)
-├── tests/                  # 64 tests, 100% passing
+├── tests/                  # 70 tests, 100% passing
 ├── examples/               # Runnable demos
 ├── docs/                   # API reference, CLI, file format spec
 └── js-sdk/                 # JavaScript SDK (v0.2 ESM/TypeScript)
@@ -250,7 +250,7 @@ pqc-secure/
 ```bash
 pip install -e ".[dev]"
 pytest
-# 64 passed in 0.93s ✓
+# 70 passed in 1.78s ✓
 ```
 
 ---
@@ -273,7 +273,7 @@ Full reference: [`docs/cli.md`](docs/cli.md)
 
 - [x] **v0.1** — Python SDK (ML-KEM-768 + AES-256-GCM + `.pqc` format + CLI)
 - [x] **v0.2** — JavaScript SDK (Node.js First, browser-compatible architecture)
-- [ ] **v0.3** — Cross-language `.pqc` interop (Python ↔ JS validation tests)
+- [x] **v0.3** — Cross-language `.pqc` interop (Python ↔ JS validation tests)
 - [ ] **v0.4** — File streaming for large files (multi-GB)
 - [ ] **v0.5** — Key derivation (HKDF) and key rotation
 - [ ] **v1.0** — Stable API, audit-ready
