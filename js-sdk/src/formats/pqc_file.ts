@@ -14,23 +14,20 @@ export interface PQCContainer {
   kemCiphertext: Uint8Array;
   nonce: Uint8Array;
   payload: Uint8Array;
+  chunkSize: number;
+  encryptedDek?: Uint8Array;
 }
 
 /**
- * Serialize encryption artifacts into a .pqc binary blob.
- *
- * @param {Uint8Array} kemCiphertext - The KEM ciphertext.
- * @param {Uint8Array} nonce - The AES-GCM nonce.
- * @param {Uint8Array} payload - The AES-GCM ciphertext + auth tag.
- * @param {string} [algorithm="ML-KEM-768"] - The algorithm name.
- * @returns {Uint8Array} The complete serialized binary blob.
- * @throws {PQCFormatError} If algorithm name is too long or nonce is invalid length.
+ * Serialize only the header and setup keys/nonces of a .pqc file.
  */
-export function serialize(
+export function serializeHeader(
   kemCiphertext: Uint8Array,
   nonce: Uint8Array,
-  payload: Uint8Array,
+  chunkSize = 0,
   algorithm = 'ML-KEM-768',
+  version = 3,
+  encryptedDek?: Uint8Array,
 ): Uint8Array {
   const algBytes = Buffer.from(algorithm, 'ascii');
   if (algBytes.length > ALGORITHM_FIELD_SIZE) {
@@ -46,33 +43,69 @@ export function serialize(
   const algPadded = Buffer.alloc(ALGORITHM_FIELD_SIZE, 0);
   algBytes.copy(algPadded);
 
-  const header = Buffer.alloc(HEADER_SIZE);
-  MAGIC.copy(header, 0);
-  header.writeUInt8(FORMAT_VERSION, 4);
-  algPadded.copy(header, 5);
-  header.writeUInt32BE(kemCiphertext.length, 21);
+  let header: Buffer;
+  let prefix: Buffer;
 
-  return new Uint8Array(
-    Buffer.concat([
+  if (version === 1) {
+    header = Buffer.alloc(25);
+    MAGIC.copy(header, 0);
+    header.writeUInt8(1, 4);
+    algPadded.copy(header, 5);
+    header.writeUInt32BE(kemCiphertext.length, 21);
+    prefix = Buffer.concat([header, Buffer.from(kemCiphertext), Buffer.from(nonce)]);
+  } else if (version === 2) {
+    header = Buffer.alloc(29);
+    MAGIC.copy(header, 0);
+    header.writeUInt8(2, 4);
+    algPadded.copy(header, 5);
+    header.writeUInt32BE(kemCiphertext.length, 21);
+    header.writeUInt32BE(chunkSize, 25);
+    prefix = Buffer.concat([header, Buffer.from(kemCiphertext), Buffer.from(nonce)]);
+  } else if (version === 3) {
+    if (!encryptedDek) {
+      throw new PQCFormatError('encryptedDek is required for Version 3 format');
+    }
+    if (encryptedDek.length !== 48) {
+      throw new PQCFormatError(
+        `encryptedDek must be exactly 48 bytes, got ${encryptedDek.length} bytes.`,
+      );
+    }
+    header = Buffer.alloc(29);
+    MAGIC.copy(header, 0);
+    header.writeUInt8(3, 4);
+    algPadded.copy(header, 5);
+    header.writeUInt32BE(kemCiphertext.length, 21);
+    header.writeUInt32BE(chunkSize, 25);
+    prefix = Buffer.concat([
       header,
       Buffer.from(kemCiphertext),
       Buffer.from(nonce),
-      Buffer.from(payload),
-    ]),
-  );
+      Buffer.from(encryptedDek),
+    ]);
+  } else {
+    throw new PQCFormatError(`Unsupported format version ${version}`);
+  }
+
+  return new Uint8Array(prefix);
+}
+
+export interface ParsedHeader {
+  version: number;
+  algorithm: string;
+  kemCiphertext: Uint8Array;
+  nonce: Uint8Array;
+  chunkSize: number;
+  headerOffset: number;
+  encryptedDek: Uint8Array;
 }
 
 /**
- * Deserialize a .pqc binary blob into its components.
- *
- * @param {Uint8Array} data - The raw bytes of the .pqc file.
- * @returns {PQCContainer} The parsed container.
- * @throws {PQCFormatError} On validation failures (bad magic, version, size limits, non-ASCII algs).
+ * Parse a .pqc header from the given data prefix.
  */
-export function deserialize(data: Uint8Array): PQCContainer {
+export function parseHeader(data: Uint8Array): ParsedHeader {
   const buf = Buffer.from(data);
 
-  if (buf.length < HEADER_SIZE + NONCE_SIZE) {
+  if (buf.length < 5) {
     throw new PQCFormatError(
       `File too small to be a valid .pqc container (${buf.length} bytes).`,
     );
@@ -81,19 +114,31 @@ export function deserialize(data: Uint8Array): PQCContainer {
   const magic = buf.subarray(0, 4);
   if (!magic.equals(MAGIC)) {
     throw new PQCFormatError(
-      `Invalid magic bytes: expected ${MAGIC.toString('hex')}, got ${magic.toString('hex')}. Is this a .pqc file?`,
+      `Invalid magic bytes: expected {MAGIC.toString('hex')}, got ${magic.toString('hex')}. Is this a .pqc file?`,
     );
   }
 
   const version = buf.readUInt8(4);
-  if (version !== FORMAT_VERSION) {
+  if (version !== 1 && version !== 2 && version !== 3) {
     throw new PQCFormatError(
-      `Unsupported .pqc format version ${version}. This SDK supports versions: [${FORMAT_VERSION}].`,
+      `Unsupported .pqc format version ${version}. This SDK supports versions: [1, 2, 3].`,
     );
   }
 
+  let headerSize = 25;
+  let chunkSize = 0;
+  if (version === 1) {
+    headerSize = 25;
+  } else {
+    headerSize = 29;
+  }
+
+  if (buf.length < headerSize) {
+    throw new PQCFormatError('Truncated header.');
+  }
+
   const algPadded = buf.subarray(5, 21);
-  // SEC-06: Strict ASCII decode check (prevent algorithm confusion / non-ASCII bytes)
+  // SEC-06: Strict ASCII decode check
   for (let i = 0; i < algPadded.length; i++) {
     const byte = algPadded[i];
     if (byte > 127) {
@@ -101,38 +146,41 @@ export function deserialize(data: Uint8Array): PQCContainer {
     }
   }
 
-  // Find the first null byte to truncate padding
   let nullIdx = algPadded.indexOf(0);
   if (nullIdx === -1) nullIdx = algPadded.length;
   const algorithm = algPadded.subarray(0, nullIdx).toString('ascii');
 
   const kemCtLen = buf.readUInt32BE(21);
-  // SEC-03: Upper bound kem_ct_len to prevent DoS via memory exhaustion
+  // SEC-03: Upper bound kem_ct_len to prevent DoS
   if (kemCtLen > MAX_KEM_CT_SIZE) {
     throw new PQCFormatError(
-      `KEM ciphertext length ${kemCtLen} B exceeds maximum allowed ${MAX_KEM_CT_SIZE} B — possible malformed or malicious file.`,
+      `KEM ciphertext length ${kemCtLen} B exceeds maximum allowed ${MAX_KEM_CT_SIZE} B.`,
     );
   }
 
-  const expectedTotal = HEADER_SIZE + kemCtLen + NONCE_SIZE;
+  if (version === 2 || version === 3) {
+    chunkSize = buf.readUInt32BE(25);
+  }
+
+  const encryptedDekLen = version === 3 ? 48 : 0;
+  const expectedTotal = headerSize + kemCtLen + NONCE_SIZE + encryptedDekLen;
   if (buf.length < expectedTotal) {
     throw new PQCFormatError(
       `File is truncated: expected at least ${expectedTotal} bytes, got ${buf.length} bytes.`,
     );
   }
 
-  let offset = HEADER_SIZE;
+  let offset = headerSize;
   const kemCiphertext = new Uint8Array(buf.subarray(offset, offset + kemCtLen));
   offset += kemCtLen;
 
   const nonce = new Uint8Array(buf.subarray(offset, offset + NONCE_SIZE));
   offset += NONCE_SIZE;
 
-  const payload = new Uint8Array(buf.subarray(offset));
-  if (payload.length < MIN_PAYLOAD_SIZE) {
-    throw new PQCFormatError(
-      `Payload section is too small (${payload.length} B < ${MIN_PAYLOAD_SIZE} B) — file may be corrupt.`,
-    );
+  let encryptedDek = new Uint8Array(0);
+  if (version === 3) {
+    encryptedDek = new Uint8Array(buf.subarray(offset, offset + 48));
+    offset += 48;
   }
 
   return {
@@ -140,6 +188,50 @@ export function deserialize(data: Uint8Array): PQCContainer {
     algorithm,
     kemCiphertext,
     nonce,
+    chunkSize,
+    headerOffset: offset,
+    encryptedDek,
+  };
+}
+
+/**
+ * Legacy helper: Serialize encryption artifacts into Version 1 blob.
+ */
+export function serialize(
+  kemCiphertext: Uint8Array,
+  nonce: Uint8Array,
+  payload: Uint8Array,
+  algorithm = 'ML-KEM-768',
+): Uint8Array {
+  const headerAndKeys = serializeHeader(kemCiphertext, nonce, 0, algorithm, 1);
+  return new Uint8Array(
+    Buffer.concat([
+      Buffer.from(headerAndKeys),
+      Buffer.from(payload),
+    ]),
+  );
+}
+
+/**
+ * Deserialize a .pqc binary blob.
+ */
+export function deserialize(data: Uint8Array): PQCContainer {
+  const parsed = parseHeader(data);
+  const payload = new Uint8Array(Buffer.from(data).subarray(parsed.headerOffset));
+
+  if (parsed.version === 1 && payload.length < MIN_PAYLOAD_SIZE) {
+    throw new PQCFormatError(
+      `Payload section is too small (${payload.length} B < ${MIN_PAYLOAD_SIZE} B) — file may be corrupt.`,
+    );
+  }
+
+  return {
+    version: parsed.version,
+    algorithm: parsed.algorithm,
+    kemCiphertext: parsed.kemCiphertext,
+    nonce: parsed.nonce,
     payload,
+    chunkSize: parsed.chunkSize,
+    encryptedDek: parsed.encryptedDek,
   };
 }

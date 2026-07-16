@@ -29,6 +29,14 @@ async function main() {
     }
     const result = await client.decryptFile(inputFile, outputFile, privateKeyPath);
     console.log(result);
+  } else if (command === 'rotate') {
+    const [inputFile, outputFile, oldPrivateKeyPath, newPublicKeyPath] = args;
+    if (!inputFile || !outputFile || !oldPrivateKeyPath || !newPublicKeyPath) {
+      console.error('Usage: rotate <inputFile> <outputFile> <oldPrivateKeyPath> <newPublicKeyPath>');
+      process.exit(1);
+    }
+    const result = await client.rotateKey(inputFile, outputFile, oldPrivateKeyPath, newPublicKeyPath);
+    console.log(result);
   } else {
     console.error(`Unknown command: ${command}`);
     process.exit(1);

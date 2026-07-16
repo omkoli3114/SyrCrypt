@@ -105,8 +105,8 @@ def genkey(
         typer.echo(f"[pqc] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
 
-    typer.echo(f"[pqc] ✓ Public key  → {pub_path}")
-    typer.echo(f"[pqc] ✓ Private key → {priv_path}")
+    typer.echo(f"[pqc] [OK] Public key  -> {pub_path}")
+    typer.echo(f"[pqc] [OK] Private key -> {priv_path}")
     typer.echo("[pqc] Done. Keep your private key safe!")
 
 
@@ -148,7 +148,7 @@ def encrypt(
         typer.echo(f"[pqc] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
 
-    typer.echo(f"[pqc] ✓ Encrypted → {out}")
+    typer.echo(f"[pqc] [OK] Encrypted -> {out}")
 
 
 @app.command("decrypt")
@@ -193,7 +193,61 @@ def decrypt(
         typer.echo(f"[pqc] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
 
-    typer.echo(f"[pqc] ✓ Decrypted → {out}")
+    typer.echo(f"[pqc] [OK] Decrypted -> {out}")
+
+
+@app.command("rotate")
+def rotate(
+    input_file: Annotated[
+        Path,
+        typer.Argument(
+            help=".pqc encrypted file to rotate.",
+            exists=True,
+            readable=True,
+        ),
+    ],
+    output_file: Annotated[
+        Path,
+        typer.Argument(help="Destination rotated .pqc file."),
+    ],
+    old_private_key: Annotated[
+        Path,
+        typer.Argument(
+            help="Recipient's old private key file.",
+            exists=True,
+            readable=True,
+        ),
+    ],
+    new_public_key: Annotated[
+        Path,
+        typer.Argument(
+            help="Recipient's new public key file.",
+            exists=True,
+            readable=True,
+        ),
+    ],
+    verbose: bool = _verbose_option,
+) -> None:
+    """Rotate the recipient key of a Version 3 .pqc file."""
+    _configure_logging(verbose)
+    typer.echo(f"[pqc] Rotating key for '{input_file}' …")
+
+    client = Client()
+    try:
+        out = client.rotate_key(
+            input_path=input_file,
+            output_path=output_file,
+            old_private_key_path=old_private_key,
+            new_public_key_path=new_public_key,
+        )
+    except PQCError as exc:
+        typer.echo(f"[pqc] ERROR: {exc}", err=True)
+        raise typer.Exit(code=1)
+    except FileNotFoundError as exc:
+        typer.echo(f"[pqc] ERROR: {exc}", err=True)
+        raise typer.Exit(code=1)
+
+    typer.echo(f"[pqc] [OK] Rotated -> {out}")
 
 
 # ---------------------------------------------------------------------------

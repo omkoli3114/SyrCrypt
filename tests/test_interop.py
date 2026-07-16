@@ -90,6 +90,38 @@ def test_python_encrypt_js_decrypt(
     assert decrypted_path.read_bytes() == sample_plaintext.read_bytes()
 
 
+def test_python_encrypt_js_decrypt_streaming(
+    tmp_path: Path,
+    client: Client,
+):
+    """Test that a large file (>10MB) streamed/encrypted in Python can be decrypted by JS."""
+    pub_key_path, priv_key_path = client.generate_keys(output_dir=tmp_path / "keys", name="py")
+
+    # Generate ~12MB payload
+    plaintext = b"Large streaming payload. " * 500000
+    assert len(plaintext) > 10 * 1024 * 1024
+    
+    in_file = tmp_path / "large_input.txt"
+    in_file.write_bytes(plaintext)
+
+    encrypted_path = tmp_path / "py_encrypted_stream.pqc"
+    client.encrypt_file(in_file, encrypted_path, pub_key_path)
+
+    # Verify Version 3
+    assert encrypted_path.read_bytes()[4] == 3
+
+    decrypted_path = tmp_path / "js_decrypted_stream.txt"
+    run_node_helper([
+        "decrypt",
+        str(encrypted_path),
+        str(decrypted_path),
+        str(priv_key_path)
+    ])
+
+    assert decrypted_path.exists()
+    assert decrypted_path.read_bytes() == plaintext
+
+
 def test_js_encrypt_python_decrypt(
     tmp_path: Path,
     client: Client,
@@ -130,3 +162,104 @@ def test_js_encrypt_python_decrypt(
     # 4. Verify match
     assert decrypted_path.exists()
     assert decrypted_path.read_bytes() == sample_plaintext.read_bytes()
+
+
+def test_js_encrypt_python_decrypt_streaming(
+    tmp_path: Path,
+    client: Client,
+):
+    """Test that a large file (>10MB) streamed/encrypted in JS can be decrypted by Python."""
+    keys_dir = tmp_path / "keys"
+    keys_dir.mkdir()
+    
+    run_node_helper(["genkey", str(keys_dir), "js"])
+    pub_key_path = keys_dir / "js_public.key"
+    priv_key_path = keys_dir / "js_private.key"
+
+    # Generate ~12MB payload
+    plaintext = b"JS large streaming payload. " * 500000
+    assert len(plaintext) > 10 * 1024 * 1024
+    
+    in_file = tmp_path / "large_input.txt"
+    in_file.write_bytes(plaintext)
+
+    encrypted_path = tmp_path / "js_encrypted_stream.pqc"
+    run_node_helper([
+        "encrypt",
+        str(in_file),
+        str(encrypted_path),
+        str(pub_key_path)
+    ])
+
+    assert encrypted_path.exists()
+    assert encrypted_path.read_bytes()[4] == 3
+
+    decrypted_path = tmp_path / "py_decrypted_stream.txt"
+    client.decrypt_file(encrypted_path, decrypted_path, priv_key_path)
+
+    assert decrypted_path.exists()
+    assert decrypted_path.read_bytes() == plaintext
+
+
+def test_python_rotate_js_decrypt_interop(tmp_path: Path, client: Client):
+    """Encrypt in Python (to Alice), rotate in Python to Bob (using JS key), decrypt in JS."""
+    # Generate Alice keys in Python
+    keys_dir = tmp_path / "keys"
+    keys_dir.mkdir()
+    pub_a, priv_a = client.generate_keys(output_dir=keys_dir, name="alice")
+
+    # Generate Bob keys in JS
+    run_node_helper(["genkey", str(keys_dir), "bob"])
+    pub_b = keys_dir / "bob_public.key"
+    priv_b = keys_dir / "bob_private.key"
+
+    # Encrypt file in Python
+    plaintext = b"Cross-language key rotation test payload (Py encrypt -> JS decrypt)."
+    in_file = tmp_path / "input.txt"
+    in_file.write_bytes(plaintext)
+    enc_file = tmp_path / "encrypted_alice.pqc"
+    client.encrypt_file(in_file, enc_file, pub_a)
+
+    # Rotate file in Python
+    rotated_file = tmp_path / "rotated_bob.pqc"
+    client.rotate_key(enc_file, rotated_file, priv_a, pub_b)
+
+    # Decrypt file in JS
+    dec_file = tmp_path / "recovered_js.txt"
+    run_node_helper(["decrypt", str(rotated_file), str(dec_file), str(priv_b)])
+
+    assert dec_file.exists()
+    assert dec_file.read_bytes() == plaintext
+
+
+def test_js_rotate_python_decrypt_interop(tmp_path: Path, client: Client):
+    """Encrypt in JS (to Alice), rotate in JS to Bob (using Python key), decrypt in Python."""
+    # Generate Alice keys in JS
+    keys_dir = tmp_path / "keys"
+    keys_dir.mkdir()
+    run_node_helper(["genkey", str(keys_dir), "alice"])
+    pub_a = keys_dir / "alice_public.key"
+    priv_a = keys_dir / "alice_private.key"
+
+    # Generate Bob keys in Python
+    pub_b, priv_b = client.generate_keys(output_dir=keys_dir, name="bob")
+
+    # Encrypt file in JS
+    plaintext = b"Cross-language key rotation test payload (JS encrypt -> Py decrypt)."
+    in_file = tmp_path / "input.txt"
+    in_file.write_bytes(plaintext)
+    enc_file = tmp_path / "encrypted_alice.pqc"
+    run_node_helper(["encrypt", str(in_file), str(enc_file), str(pub_a)])
+
+    # Rotate file in JS
+    rotated_file = tmp_path / "rotated_bob.pqc"
+    run_node_helper(["rotate", str(enc_file), str(rotated_file), str(priv_a), str(pub_b)])
+
+    # Decrypt file in Python
+    dec_file = tmp_path / "recovered_py.txt"
+    client.decrypt_file(rotated_file, dec_file, priv_b)
+
+    assert dec_file.exists()
+    assert dec_file.read_bytes() == plaintext
+
+

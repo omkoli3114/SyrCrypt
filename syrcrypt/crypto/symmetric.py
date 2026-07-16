@@ -16,7 +16,9 @@ import logging
 import os
 
 from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from syrcrypt.exceptions import PQCDecryptionError, PQCEncryptionError
 
@@ -29,9 +31,14 @@ NONCE_SIZE: int = 12
 AES_KEY_SIZE: int = 32
 
 
-def aes_gcm_encrypt(key: bytes, plaintext: bytes) -> tuple[bytes, bytes]:
+def aes_gcm_encrypt(
+    key: bytes,
+    plaintext: bytes,
+    nonce: bytes | None = None,
+    associated_data: bytes | None = None,
+) -> tuple[bytes, bytes]:
     """
-    Encrypt *plaintext* with AES-256-GCM using a fresh random nonce.
+    Encrypt *plaintext* with AES-256-GCM.
 
     Parameters
     ----------
@@ -39,6 +46,10 @@ def aes_gcm_encrypt(key: bytes, plaintext: bytes) -> tuple[bytes, bytes]:
         32-byte symmetric key (e.g. the shared secret from ML-KEM-768).
     plaintext:
         Arbitrary byte payload to encrypt.
+    nonce:
+        Optional 12-byte custom nonce. If None, a random nonce is generated.
+    associated_data:
+        Optional additional authenticated data (AAD).
 
     Returns
     -------
@@ -55,10 +66,15 @@ def aes_gcm_encrypt(key: bytes, plaintext: bytes) -> tuple[bytes, bytes]:
         raise PQCEncryptionError(
             f"AES key must be {AES_KEY_SIZE} bytes, got {len(key)} bytes."
         )
+    if nonce is not None and len(nonce) != NONCE_SIZE:
+        raise PQCEncryptionError(
+            f"Nonce must be {NONCE_SIZE} bytes, got {len(nonce)} bytes."
+        )
     try:
-        nonce: bytes = os.urandom(NONCE_SIZE)
+        if nonce is None:
+            nonce = os.urandom(NONCE_SIZE)
         aes = AESGCM(key)
-        ciphertext: bytes = aes.encrypt(nonce, plaintext, None)
+        ciphertext: bytes = aes.encrypt(nonce, plaintext, associated_data)
         logger.debug(
             "AES-GCM encrypted %d B → %d B ciphertext", len(plaintext), len(ciphertext)
         )
@@ -67,7 +83,12 @@ def aes_gcm_encrypt(key: bytes, plaintext: bytes) -> tuple[bytes, bytes]:
         raise PQCEncryptionError(f"AES-GCM encryption failed: {exc}") from exc
 
 
-def aes_gcm_decrypt(key: bytes, nonce: bytes, ciphertext: bytes) -> bytes:
+def aes_gcm_decrypt(
+    key: bytes,
+    nonce: bytes,
+    ciphertext: bytes,
+    associated_data: bytes | None = None,
+) -> bytes:
     """
     Decrypt *ciphertext* with AES-256-GCM.
 
@@ -79,6 +100,8 @@ def aes_gcm_decrypt(key: bytes, nonce: bytes, ciphertext: bytes) -> bytes:
         12-byte nonce stored in the ``.pqc`` file.
     ciphertext:
         AES-GCM ciphertext (including the 16-byte authentication tag).
+    associated_data:
+        Optional additional authenticated data (AAD).
 
     Returns
     -------
@@ -99,7 +122,7 @@ def aes_gcm_decrypt(key: bytes, nonce: bytes, ciphertext: bytes) -> bytes:
         )
     try:
         aes = AESGCM(key)
-        plaintext: bytes = aes.decrypt(nonce, ciphertext, None)
+        plaintext: bytes = aes.decrypt(nonce, ciphertext, associated_data)
         logger.debug(
             "AES-GCM decrypted %d B ciphertext → %d B plaintext",
             len(ciphertext),
@@ -112,3 +135,40 @@ def aes_gcm_decrypt(key: bytes, nonce: bytes, ciphertext: bytes) -> bytes:
         ) from exc
     except Exception as exc:
         raise PQCDecryptionError(f"AES-GCM decryption failed: {exc}") from exc
+
+
+def hkdf_derive(
+    ikm: bytes,
+    salt: bytes | None,
+    info: bytes,
+    length: int = 32,
+) -> bytes:
+    """
+    Derive a key using HKDF-SHA256.
+
+    Parameters
+    ----------
+    ikm:
+        Input keying material (e.g. KEM shared secret).
+    salt:
+        Salt (usually the Base Nonce). If None, defaults to a string of zeros.
+    info:
+        Context/application-specific information.
+    length:
+        Length of the output keying material in bytes. Default is 32 (for AES-256 KEK/DEK).
+
+    Returns
+    -------
+    bytes
+        Derived key.
+    """
+    try:
+        hkdf = HKDF(
+            algorithm=hashes.SHA256(),
+            length=length,
+            salt=salt,
+            info=info,
+        )
+        return hkdf.derive(ikm)
+    except Exception as exc:
+        raise PQCEncryptionError(f"HKDF key derivation failed: {exc}") from exc

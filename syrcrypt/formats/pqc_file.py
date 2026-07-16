@@ -1,37 +1,38 @@
 """
 PQC Secure — ``.pqc`` binary file format serialization / deserialization.
 
-File Format Specification (v1)
--------------------------------
+File Format Specifications:
+----------------------------
 
-All multi-byte integers are big-endian.
+Version 1 (Single-Block):
+- Magic: "PQC\x01" (4 bytes)
+- Version: 1 (1 byte)
+- Algorithm: "ML-KEM-768" (16 bytes, null-padded ASCII)
+- KEM CT Len: uint32 (4 bytes)
+- KEM Ciphertext: variable (e.g. 1088 bytes)
+- Nonce: 12 bytes
+- Payload: AES-GCM ciphertext + 16-byte tag
 
-+-------------+-----------+----------------------------------------------+
-| Field       | Size      | Description                                  |
-+=============+===========+==============================================+
-| Magic       | 4 bytes   | ``PQC\\x01`` — format identifier             |
-+-------------+-----------+----------------------------------------------+
-| Version     | 1 byte    | Format version (currently ``1``)             |
-+-------------+-----------+----------------------------------------------+
-| Algorithm   | 16 bytes  | Null-padded ASCII, e.g. ``ML-KEM-768``       |
-+-------------+-----------+----------------------------------------------+
-| KEM CT Len  | 4 bytes   | ``uint32`` — length of the KEM ciphertext    |
-+-------------+-----------+----------------------------------------------+
-| KEM CT      | variable  | Raw KEM ciphertext bytes                     |
-+-------------+-----------+----------------------------------------------+
-| Nonce       | 12 bytes  | AES-GCM nonce                                |
-+-------------+-----------+----------------------------------------------+
-| Payload     | remaining | AES-GCM ciphertext + 16-byte auth tag        |
-+-------------+-----------+----------------------------------------------+
+Version 2 (Streaming):
+- Magic: "PQC\x01" (4 bytes)
+- Version: 2 (1 byte)
+- Algorithm: "ML-KEM-768" (16 bytes, null-padded ASCII)
+- KEM CT Len: uint32 (4 bytes)
+- Chunk Size: uint32 (4 bytes)
+- KEM Ciphertext: variable (e.g. 1088 bytes)
+- Base Nonce: 12 bytes
+- Payload: Sequenced payload chunks
 
-Total overhead (ML-KEM-768): 4 + 1 + 16 + 4 + 1088 + 12 = 1125 bytes.
-
-Security
---------
-- ``kem_ct_len`` is bounded to :data:`MAX_KEM_CT_SIZE` to prevent DoS via
-  memory exhaustion (SEC-03).
-- The algorithm field is decoded strictly; replacement characters are rejected
-  to prevent algorithm confusion attacks (SEC-06).
+Version 3 (HKDF + Encrypted DEK Envelope):
+- Magic: "PQC\x01" (4 bytes)
+- Version: 3 (1 byte)
+- Algorithm: "ML-KEM-768" (16 bytes, null-padded ASCII)
+- KEM CT Len: uint32 (4 bytes)
+- Chunk Size: uint32 (4 bytes, 0 for single-block, >0 for streaming)
+- KEM Ciphertext: variable (e.g. 1088 bytes)
+- Base Nonce: 12 bytes
+- Encrypted DEK: 48 bytes (32-byte encrypted DEK + 16-byte tag)
+- Payload: AES-GCM encrypted payload (single-block or chunked)
 """
 
 from __future__ import annotations
@@ -45,94 +46,38 @@ from syrcrypt.exceptions import PQCFormatError
 
 logger = logging.getLogger(__name__)
 
-#: Magic bytes that begin every ``.pqc`` file.
 MAGIC: bytes = b"PQC\x01"
-
-#: Current format version written to new files.
 FORMAT_VERSION: int = 1
-
-#: Fixed field: algorithm name padded / truncated to this many bytes.
+HEADER_SIZE: int = 25  # Legacy/V1 fixed header size
 ALGORITHM_FIELD_SIZE: int = 16
-
-#: Fixed field: AES-GCM nonce size.
 NONCE_SIZE: int = 12
-
-#: SEC-03: Maximum accepted KEM ciphertext length.
-#: ML-KEM-768 produces exactly 1088 bytes. We cap at 4096 to allow for
-#: future algorithms while blocking gigabyte-sized allocations.
 MAX_KEM_CT_SIZE: int = 4096
-
-#: Minimum payload size: at least the 16-byte AES-GCM authentication tag.
 MIN_PAYLOAD_SIZE: int = 16
-
-# Struct layout for the fixed header:
-#   4s — magic
-#   B  — version (uint8)
-#   16s — algorithm (null-padded ASCII)
-#   I  — KEM CT length (uint32, big-endian)
-_HEADER_STRUCT = struct.Struct(">4sB16sI")
-HEADER_SIZE: int = _HEADER_STRUCT.size  # 4+1+16+4 = 25 bytes
 
 
 @dataclass(frozen=True)
 class PQCContainer:
-    """
-    In-memory representation of a ``.pqc`` encrypted file.
-
-    Attributes
-    ----------
-    version:
-        Format version read from the file header.
-    algorithm:
-        KEM algorithm name string (e.g. ``"ML-KEM-768"``).
-    kem_ciphertext:
-        Raw KEM ciphertext bytes.
-    nonce:
-        AES-GCM nonce (12 bytes).
-    payload:
-        AES-GCM ciphertext including the 16-byte authentication tag.
-    """
-
     version: int
     algorithm: str
     kem_ciphertext: bytes
     nonce: bytes
     payload: bytes
+    chunk_size: int = 0
+    encrypted_dek: bytes = b""
 
-    #: Supported format versions that this implementation can read.
-    SUPPORTED_VERSIONS: ClassVar[set[int]] = {1}
+    SUPPORTED_VERSIONS: ClassVar[set[int]] = {1, 2, 3}
 
 
-def serialize(
+def serialize_header(
     kem_ciphertext: bytes,
     nonce: bytes,
-    payload: bytes,
+    chunk_size: int = 0,
     algorithm: str = "ML-KEM-768",
+    version: int = 3,
+    encrypted_dek: bytes | None = None,
 ) -> bytes:
     """
-    Serialize encryption artifacts into a ``.pqc`` binary blob.
-
-    Parameters
-    ----------
-    kem_ciphertext:
-        KEM ciphertext from :func:`~syrcrypt.crypto.kem.encapsulate`.
-    nonce:
-        AES-GCM nonce (12 bytes) from :func:`~syrcrypt.crypto.symmetric.aes_gcm_encrypt`.
-    payload:
-        AES-GCM ciphertext + auth tag.
-    algorithm:
-        KEM algorithm name to embed. Defaults to ``"ML-KEM-768"``.
-
-    Returns
-    -------
-    bytes
-        Complete ``.pqc`` file contents ready to write to disk.
-
-    Raises
-    ------
-    PQCFormatError
-        If *algorithm* name exceeds :data:`ALGORITHM_FIELD_SIZE` bytes or
-        *nonce* is not :data:`NONCE_SIZE` bytes.
+    Serialize the header of a .pqc file.
     """
     alg_bytes = algorithm.encode("ascii")
     if len(alg_bytes) > ALGORITHM_FIELD_SIZE:
@@ -144,80 +89,82 @@ def serialize(
             f"Nonce must be {NONCE_SIZE} bytes, got {len(nonce)} bytes."
         )
 
-    # Pad algorithm name to fixed width
     alg_padded = alg_bytes.ljust(ALGORITHM_FIELD_SIZE, b"\x00")
 
-    header = _HEADER_STRUCT.pack(MAGIC, FORMAT_VERSION, alg_padded, len(kem_ciphertext))
-    blob = header + kem_ciphertext + nonce + payload
+    if version == 1:
+        header = struct.pack(">4sB16sI", MAGIC, 1, alg_padded, len(kem_ciphertext))
+        prefix = header + kem_ciphertext + nonce
+    elif version == 2:
+        header = struct.pack(">4sB16sII", MAGIC, 2, alg_padded, len(kem_ciphertext), chunk_size)
+        prefix = header + kem_ciphertext + nonce
+    elif version == 3:
+        if encrypted_dek is None:
+            raise PQCFormatError("encrypted_dek is required for Version 3 format")
+        if len(encrypted_dek) != 48:
+            raise PQCFormatError(
+                f"encrypted_dek must be exactly 48 bytes, got {len(encrypted_dek)} bytes."
+            )
+        header = struct.pack(">4sB16sII", MAGIC, 3, alg_padded, len(kem_ciphertext), chunk_size)
+        prefix = header + kem_ciphertext + nonce + encrypted_dek
+    else:
+        raise PQCFormatError(f"Unsupported format version {version}")
 
-    logger.debug(
-        "Serialized .pqc container: header=%d B, kem_ct=%d B, nonce=%d B, payload=%d B → total=%d B",
-        HEADER_SIZE,
-        len(kem_ciphertext),
-        len(nonce),
-        len(payload),
-        len(blob),
-    )
-    return blob
+    return prefix
 
 
-def deserialize(data: bytes) -> PQCContainer:
+def parse_header(data: bytes) -> tuple[int, str, bytes, bytes, int, int, bytes]:
     """
-    Deserialize a ``.pqc`` binary blob into a :class:`PQCContainer`.
-
-    Parameters
-    ----------
-    data:
-        Raw bytes read from a ``.pqc`` file.
-
-    Returns
-    -------
-    PQCContainer
-        Parsed container with all fields validated.
-
-    Raises
-    ------
-    PQCFormatError
-        On any validation failure: bad magic, unsupported version, truncated
-        data, oversized KEM ciphertext, or malformed algorithm field.
+    Parse a .pqc header. Returns:
+    (version, algorithm, kem_ciphertext, nonce, chunk_size, offset, encrypted_dek)
     """
-    if len(data) < HEADER_SIZE + NONCE_SIZE:
+    if len(data) < 5:
         raise PQCFormatError(
             f"File too small to be a valid .pqc container ({len(data)} bytes)."
         )
 
-    magic, version, alg_padded, kem_ct_len = _HEADER_STRUCT.unpack_from(data, 0)
-
+    magic = data[0:4]
     if magic != MAGIC:
         raise PQCFormatError(
             f"Invalid magic bytes: expected {MAGIC!r}, got {magic!r}. "
             "Is this a .pqc file?"
         )
 
+    version = data[4]
     if version not in PQCContainer.SUPPORTED_VERSIONS:
         raise PQCFormatError(
             f"Unsupported .pqc format version {version}. "
             f"This SDK supports versions: {sorted(PQCContainer.SUPPORTED_VERSIONS)}."
         )
 
-    # SEC-03: Reject absurdly large KEM ciphertext lengths before allocating.
+    if version == 1:
+        header_size = 25
+        if len(data) < header_size:
+            raise PQCFormatError("Truncated header.")
+        _, _, alg_padded, kem_ct_len = struct.unpack(">4sB16sI", data[:header_size])
+        chunk_size = 0
+    else:
+        header_size = 29
+        if len(data) < header_size:
+            raise PQCFormatError("Truncated header.")
+        _, _, alg_padded, kem_ct_len, chunk_size = struct.unpack(">4sB16sII", data[:header_size])
+
     if kem_ct_len > MAX_KEM_CT_SIZE:
         raise PQCFormatError(
             f"KEM ciphertext length {kem_ct_len} B exceeds maximum allowed "
-            f"{MAX_KEM_CT_SIZE} B — possible malformed or malicious file."
+            f"{MAX_KEM_CT_SIZE} B."
         )
 
-    # SEC-06: Decode algorithm field strictly — reject replacement characters.
     try:
         algorithm = alg_padded.rstrip(b"\x00").decode("ascii", errors="strict")
     except UnicodeDecodeError as exc:
         raise PQCFormatError(
-            f"Algorithm field contains non-ASCII bytes: {exc}. "
-            "File may be corrupt or tampered."
+            f"Algorithm field contains non-ASCII bytes: {exc}."
         ) from exc
 
-    offset = HEADER_SIZE
-    expected_total = HEADER_SIZE + kem_ct_len + NONCE_SIZE
+    offset = header_size
+    encrypted_dek_len = 48 if version == 3 else 0
+    expected_total = header_size + kem_ct_len + NONCE_SIZE + encrypted_dek_len
+
     if len(data) < expected_total:
         raise PQCFormatError(
             f"File is truncated: expected at least {expected_total} bytes, "
@@ -230,27 +177,52 @@ def deserialize(data: bytes) -> PQCContainer:
     nonce = data[offset : offset + NONCE_SIZE]
     offset += NONCE_SIZE
 
+    if version == 3:
+        encrypted_dek = data[offset : offset + 48]
+        offset += 48
+    else:
+        encrypted_dek = b""
+
+    return version, algorithm, kem_ciphertext, nonce, chunk_size, offset, encrypted_dek
+
+
+def serialize(
+    kem_ciphertext: bytes,
+    nonce: bytes,
+    payload: bytes,
+    algorithm: str = "ML-KEM-768",
+) -> bytes:
+    """
+    Legacy helper: Serialize encryption artifacts into Version 1 blob.
+    """
+    header_and_keys = serialize_header(
+        kem_ciphertext=kem_ciphertext,
+        nonce=nonce,
+        chunk_size=0,
+        algorithm=algorithm,
+        version=1,
+    )
+    return header_and_keys + payload
+
+
+def deserialize(data: bytes) -> PQCContainer:
+    """
+    Deserialize a .pqc binary blob.
+    """
+    version, algorithm, kem_ciphertext, nonce, chunk_size, offset, encrypted_dek = parse_header(data)
     payload = data[offset:]
-    if len(payload) < MIN_PAYLOAD_SIZE:
+
+    if version == 1 and len(payload) < MIN_PAYLOAD_SIZE:
         raise PQCFormatError(
-            f"Payload section is too small ({len(payload)} B < {MIN_PAYLOAD_SIZE} B) "
-            "— file may be corrupt."
+            f"Payload section too small ({len(payload)} B < {MIN_PAYLOAD_SIZE} B)."
         )
 
-    container = PQCContainer(
+    return PQCContainer(
         version=version,
         algorithm=algorithm,
         kem_ciphertext=kem_ciphertext,
         nonce=nonce,
         payload=payload,
+        chunk_size=chunk_size,
+        encrypted_dek=encrypted_dek,
     )
-    logger.debug(
-        "Deserialized .pqc container: version=%d, algorithm=%s, "
-        "kem_ct=%d B, nonce=%d B, payload=%d B",
-        version,
-        algorithm,
-        len(kem_ciphertext),
-        len(nonce),
-        len(payload),
-    )
-    return container

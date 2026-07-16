@@ -94,6 +94,41 @@ describeInterop('Cross-Language Interoperability (JS <-> Python)', () => {
     expect(fs.readFileSync(decryptedFile)).toEqual(samplePlaintext);
   });
 
+  test('JS encrypt -> Python decrypt streaming', async () => {
+    const keysDir = path.join(tmpDir, 'keys');
+    fs.mkdirSync(keysDir, { recursive: true });
+
+    const { publicKeyPath, privateKeyPath } = await client.generateKeys({
+      outputDir: keysDir,
+      name: 'js',
+    });
+
+    // Generate ~12MB payload
+    const streamingPayload = Buffer.from('JS streaming check. '.repeat(600000));
+    expect(streamingPayload.length).toBeGreaterThan(10 * 1024 * 1024);
+
+    const inputFile = path.join(tmpDir, 'large_input.txt');
+    fs.writeFileSync(inputFile, streamingPayload);
+
+    const encryptedFile = path.join(tmpDir, 'js_encrypted_stream.pqc');
+    await client.encryptFile(inputFile, encryptedFile, publicKeyPath);
+
+    // Verify Version 3
+    const data = fs.readFileSync(encryptedFile);
+    expect(data[4]).toBe(3);
+
+    const decryptedFile = path.join(tmpDir, 'py_decrypted_stream.txt');
+    runPythonCLI([
+      'decrypt',
+      encryptedFile,
+      decryptedFile,
+      privateKeyPath,
+    ]);
+
+    expect(fs.existsSync(decryptedFile)).toBe(true);
+    expect(fs.readFileSync(decryptedFile).equals(streamingPayload)).toBe(true);
+  });
+
   test('Python encrypt -> JS decrypt', async () => {
     const keysDir = path.join(tmpDir, 'keys');
     fs.mkdirSync(keysDir, { recursive: true });
@@ -133,5 +168,45 @@ describeInterop('Cross-Language Interoperability (JS <-> Python)', () => {
     // 4. Verify match
     expect(fs.existsSync(decryptedFile)).toBe(true);
     expect(fs.readFileSync(decryptedFile)).toEqual(samplePlaintext);
+  });
+
+  test('Python encrypt -> JS decrypt streaming', async () => {
+    const keysDir = path.join(tmpDir, 'keys');
+    fs.mkdirSync(keysDir, { recursive: true });
+
+    runPythonCLI([
+      'genkey',
+      '--output-dir',
+      keysDir,
+      '--name',
+      'py',
+    ]);
+    const publicKeyPath = path.join(keysDir, 'py_public.key');
+    const privateKeyPath = path.join(keysDir, 'py_private.key');
+
+    // Generate ~12MB payload
+    const streamingPayload = Buffer.from('Python streaming check. '.repeat(500000));
+    expect(streamingPayload.length).toBeGreaterThan(10 * 1024 * 1024);
+
+    const inputFile = path.join(tmpDir, 'large_input.txt');
+    fs.writeFileSync(inputFile, streamingPayload);
+
+    const encryptedFile = path.join(tmpDir, 'py_encrypted_stream.pqc');
+    runPythonCLI([
+      'encrypt',
+      inputFile,
+      encryptedFile,
+      publicKeyPath,
+    ]);
+
+    expect(fs.existsSync(encryptedFile)).toBe(true);
+    const data = fs.readFileSync(encryptedFile);
+    expect(data[4]).toBe(3);
+
+    const decryptedFile = path.join(tmpDir, 'js_decrypted_stream.txt');
+    await client.decryptFile(encryptedFile, decryptedFile, privateKeyPath);
+
+    expect(fs.existsSync(decryptedFile)).toBe(true);
+    expect(fs.readFileSync(decryptedFile).equals(streamingPayload)).toBe(true);
   });
 });
