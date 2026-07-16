@@ -49,16 +49,17 @@ def _zero_bytes(data: bytes) -> None:
 
     Python ``bytes`` objects are immutable and their buffer is normally
     managed by the GC.  This uses ``ctypes`` to reach into the raw buffer
-    and zero it before the object is collected, reducing the window during
-    which key material sits in process memory.
+    and zero it in place before the object is collected.
 
-    This is a best-effort mitigation — Python makes no hard guarantees about
-    memory layout — but it significantly raises the bar against memory-dump
-    attacks.
+    To avoid corrupting Python's shared internal character/empty-string caches,
+    zeroing is only performed for data arrays of length >= 8 bytes.
     """
+    if not isinstance(data, bytes) or len(data) < 8:
+        return
     try:
-        buf = (ctypes.c_char * len(data)).from_buffer_copy(data)
-        ctypes.memset(ctypes.addressof(buf), 0, len(data))
+        import sys
+        addr = id(data) + (sys.getsizeof(data) - len(data) - 1)
+        ctypes.memset(addr, 0, len(data))
     except Exception:  # noqa: BLE001 — zeroing is best-effort
         pass
 
@@ -150,8 +151,12 @@ class Client:
         logger.info("Generating ML-KEM-768 keypair (name=%r) …", effective_name)
 
         public_key, private_key = generate_keypair()
-        manager = KeyManager(output_dir=output_dir)
-        pub_path, priv_path = manager.save_keypair(public_key, private_key, name=effective_name)
+        try:
+            manager = KeyManager(output_dir=output_dir)
+            pub_path, priv_path = manager.save_keypair(public_key, private_key, name=effective_name)
+        finally:
+            _zero_bytes(private_key)
+            del private_key
 
         logger.info("Keypair written → %s, %s", pub_path, priv_path)
         return pub_path, priv_path
@@ -204,85 +209,91 @@ class Client:
             length=32,
         )
 
-        # 5. Encrypt DEK with KEK
-        _, encrypted_dek = aes_gcm_encrypt(
-            key=kek,
-            plaintext=dek,
-            nonce=base_nonce,
-            associated_data=b"SyrCrypt DEK Envelope",
-        )
-
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-
-        if use_streaming:
-            chunk_size = 1 * 1024 * 1024  # 1 MB chunk size
-            header_bytes = serialize_header(
-                kem_ciphertext=kem_ciphertext,
+        try:
+            # 5. Encrypt DEK with KEK
+            _, encrypted_dek = aes_gcm_encrypt(
+                key=kek,
+                plaintext=dek,
                 nonce=base_nonce,
-                chunk_size=chunk_size,
-                version=3,
-                encrypted_dek=encrypted_dek,
+                associated_data=b"SyrCrypt DEK Envelope",
             )
 
-            with open(output_path, "wb") as out_f:
-                out_f.write(header_bytes)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
 
-                with open(input_path, "rb") as in_f:
-                    chunk_index = 0
-                    chunk = in_f.read(chunk_size)
-                    
-                    while True:
-                        next_chunk = in_f.read(chunk_size)
-                        is_last = 1 if not next_chunk else 0
+            if use_streaming:
+                chunk_size = 1 * 1024 * 1024  # 1 MB chunk size
+                header_bytes = serialize_header(
+                    kem_ciphertext=kem_ciphertext,
+                    nonce=base_nonce,
+                    chunk_size=chunk_size,
+                    version=3,
+                    encrypted_dek=encrypted_dek,
+                )
 
-                        ad = struct.pack(">IB", chunk_index, is_last)
-                        chunk_nonce = base_nonce[:8] + struct.pack(">I", chunk_index)
+                with open(output_path, "wb") as out_f:
+                    out_f.write(header_bytes)
 
-                        _, encrypted_chunk = aes_gcm_encrypt(
-                            dek, chunk, chunk_nonce, ad
-                        )
-                        payload_len = len(encrypted_chunk)
-                        out_f.write(struct.pack(">I", payload_len) + encrypted_chunk)
+                    with open(input_path, "rb") as in_f:
+                        chunk_index = 0
+                        chunk = in_f.read(chunk_size)
+                        
+                        while True:
+                            next_chunk = in_f.read(chunk_size)
+                            is_last = 1 if not next_chunk else 0
 
-                        if is_last:
-                            break
+                            ad = struct.pack(">IB", chunk_index, is_last)
+                            chunk_nonce = base_nonce[:8] + struct.pack(">I", chunk_index)
 
-                        chunk = next_chunk
-                        chunk_index += 1
+                            _, encrypted_chunk = aes_gcm_encrypt(
+                                dek, chunk, chunk_nonce, ad
+                            )
+                            payload_len = len(encrypted_chunk)
+                            out_f.write(struct.pack(">I", payload_len) + encrypted_chunk)
 
-            logger.info(
-                "Stream-encrypted (v3) '%s' → '%s'",
-                input_path,
-                output_path,
-            )
-        else:
-            # Single Block Mode (Version 3)
-            plaintext = input_path.read_bytes()
-            _, encrypted_payload = aes_gcm_encrypt(
-                key=dek,
-                plaintext=plaintext,
-                nonce=base_nonce,
-            )
+                            if is_last:
+                                break
 
-            # Bundle into Version 3 container
-            blob = serialize_header(
-                kem_ciphertext=kem_ciphertext,
-                nonce=base_nonce,
-                chunk_size=0,
-                algorithm="ML-KEM-768",
-                version=3,
-                encrypted_dek=encrypted_dek,
-            ) + encrypted_payload
+                            chunk = next_chunk
+                            chunk_index += 1
 
-            # Write output
-            output_path.write_bytes(blob)
+                logger.info(
+                    "Stream-encrypted (v3) '%s' → '%s'",
+                    input_path,
+                    output_path,
+                )
+            else:
+                # Single Block Mode (Version 3)
+                plaintext = input_path.read_bytes()
+                _, encrypted_payload = aes_gcm_encrypt(
+                    key=dek,
+                    plaintext=plaintext,
+                    nonce=base_nonce,
+                )
 
-            logger.info(
-                "Encrypted (v3) %d B → %d B .pqc file at '%s'",
-                len(plaintext),
-                len(blob),
-                output_path,
-            )
+                # Bundle into Version 3 container
+                blob = serialize_header(
+                    kem_ciphertext=kem_ciphertext,
+                    nonce=base_nonce,
+                    chunk_size=0,
+                    algorithm="ML-KEM-768",
+                    version=3,
+                    encrypted_dek=encrypted_dek,
+                ) + encrypted_payload
+
+                # Write output
+                output_path.write_bytes(blob)
+
+                logger.info(
+                    "Encrypted (v3) %d B → %d B .pqc file at '%s'",
+                    len(plaintext),
+                    len(blob),
+                    output_path,
+                )
+        finally:
+            _zero_bytes(shared_secret)
+            _zero_bytes(dek)
+            _zero_bytes(kek)
+            del shared_secret, dek, kek
 
         return output_path.resolve()
 
@@ -327,6 +338,8 @@ class Client:
 
             # 2. KEM: recover the shared secret
             shared_secret = decapsulate(kem_ciphertext, private_key)
+            sym_key = None
+            kek = None
 
             # 3. Determine symmetric decryption key
             if version == 1 or version == 2:
@@ -415,6 +428,13 @@ class Client:
             # SEC-02: Zero private key bytes before GC
             _zero_bytes(private_key)
             del private_key
+
+            if 'shared_secret' in locals() and shared_secret is not None:
+                _zero_bytes(shared_secret)
+            if 'kek' in locals() and kek is not None:
+                _zero_bytes(kek)
+            if 'sym_key' in locals() and sym_key is not None and sym_key is not shared_secret:
+                _zero_bytes(sym_key)
             
             # Clean up temp file if rename failed
             if tmp_path is not None and tmp_path.exists():
@@ -536,6 +556,17 @@ class Client:
         finally:
             _zero_bytes(old_private_key)
             del old_private_key
+
+            if 'old_shared_secret' in locals() and old_shared_secret is not None:
+                _zero_bytes(old_shared_secret)
+            if 'old_kek' in locals() and old_kek is not None:
+                _zero_bytes(old_kek)
+            if 'dek' in locals() and dek is not None:
+                _zero_bytes(dek)
+            if 'new_shared_secret' in locals() and new_shared_secret is not None:
+                _zero_bytes(new_shared_secret)
+            if 'new_kek' in locals() and new_kek is not None:
+                _zero_bytes(new_kek)
 
         logger.info(
             "Rotated key for '%s' → '%s'",

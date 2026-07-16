@@ -94,6 +94,9 @@
  
  # 3. Decrypt anywhere (only the private key is needed; auto-detects version & streaming format)
  client.decrypt_file("contract.pqc", "contract_recovered.pdf", "keys/alice_private.key")
+ 
+ # 4. Rotate recipient key (re-encapsulates DEK envelope, doesn't re-encrypt payload!)
+ client.rotate_key("contract.pqc", "contract_bob.pqc", "keys/alice_private.key", "keys/bob_public.key")
  ```
  
  ### JavaScript API (Node.js & TypeScript)
@@ -113,6 +116,9 @@
  
  // 3. Decrypt anywhere
  await client.decryptFile('contract.pqc', 'contract_recovered.pdf', 'keys/alice_private.key');
+ 
+ // 4. Rotate recipient key
+ await client.rotateKey('contract.pqc', 'contract_bob.pqc', 'keys/alice_private.key', 'keys/bob_public.key');
  ```
  
  ### CLI
@@ -126,6 +132,9 @@
  
  # Decrypt
  pqc decrypt contract.pqc contract_recovered.pdf keys/alice_private.key
+ 
+ # Rotate recipient key
+ pqc rotate contract.pqc contract_bob.pqc keys/alice_private.key keys/bob_public.key
  ```
  
  ---
@@ -160,7 +169,17 @@
  - **Unique Nonces**: Nonce per chunk `i` is derived as $\text{Base Nonce}[0..7] \mathbin{\Vert} \text{chunk\_index}$.
  - **Cryptographic Binding (AAD)**: Associated Data for chunk `i` is bound as $\text{chunk\_index} \mathbin{\Vert} \text{is\_last}$ to guard against chunk reordering, swapping, or truncation.
  
- ---
+ ### Key Rotation & Envelope Mode (Version 3)
+ 
+ Version 3 is the default format for new encryptions. Instead of encrypting the payload directly with the KEM shared secret, it uses an envelope encryption model:
+ 1. A fresh 32-byte **Data Encryption Key (DEK)** is generated.
+ 2. The payload is encrypted with the DEK using AES-256-GCM.
+ 3. A **Key Encryption Key (KEK)** is derived from the ML-KEM-768 shared secret using HKDF-SHA256.
+ 4. The DEK is encrypted with the KEK and stored in the header.
+ 
+ **Key Rotation**: To transfer the file to a new recipient (or rotate keys), the old private key is used to decrypt the DEK envelope, and a new public key is used to re-encrypt only the DEK. The underlying payload ciphertext is copied byte-for-byte without decryption or re-encryption, making key rotation extremely fast.
+ 
+ ----
  
  ## The `.pqc` File Format
  
@@ -197,7 +216,23 @@
                      - variable: AES-GCM ciphertext + 16-byte auth tag
  ```
  
- ---
+ ### Version 3: HKDF + Encrypted DEK Envelope Layout
+ 
+ ```
+ Offset  Size       Field
+ ──────  ─────────  ──────────────────────────────────────────
+ 0       4 bytes    Magic: PQC\x01
+ 4       1 byte     Format version (3)
+ 5       16 bytes   Algorithm name (e.g. "ML-KEM-768")
+ 21      4 bytes    KEM ciphertext length (uint32, big-endian)
+ 25      4 bytes    Chunk Size (uint32, big-endian, 0 = single-block, >0 = streaming)
+ 29      1088 B     ML-KEM-768 ciphertext
+ 1117    12 bytes   AES-GCM Nonce / Base Nonce
+ 1129    48 bytes   Encrypted DEK envelope (32-byte encrypted DEK + 16-byte tag)
+ 1177    variable   Payload (single-block or sequenced payload chunks)
+ ```
+ 
+ ----
  
  ## Error Handling
  
@@ -287,6 +322,7 @@
  pqc genkey --help       # Keypair generation options
  pqc encrypt --help      # Encryption options
  pqc decrypt --help      # Decryption options
+ pqc rotate --help       # Key rotation options
  pqc --version           # Show version
  ```
  
@@ -300,17 +336,22 @@
  - [x] **v0.2** — JavaScript SDK (Node.js First, browser-compatible architecture)
  - [x] **v0.3** — Cross-language `.pqc` interop (Python ↔ JS validation tests)
  - [x] **v0.4** — File streaming for large files (multi-GB)
- - [ ] **v0.5** — Key derivation (HKDF) and key rotation
- - [ ] **v1.0** — Stable API, audit-ready
+ - [x] **v0.5** — Key derivation (HKDF) and key rotation
+ - [x] **v1.0** — Stable API, audit-ready
  
  ---
  
  ## Security
  
- - **No custom cryptography.** All primitives come from [liboqs](https://github.com/open-quantum-safe/liboqs) (Open Quantum Safe) and [cryptography.io](https://cryptography.io/) (PyCA).
- - **No network calls.** The SDK never connects to the internet.
- - **No telemetry.** Nothing is logged or sent externally.
- - **Authentication built-in.** AES-GCM detects tampering automatically.
+ SyrCrypt is designed with security-first controls following post-quantum and classical hygiene standards:
+ 
+ - **No custom cryptography.** All primitives come from [liboqs](https://github.com/open-quantum-safe/liboqs) (Open Quantum Safe), [cryptography.io](https://cryptography.io/) (PyCA), and [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum).
+ - **No network calls or telemetry.** The SDK is 100% local and never transmits data.
+ - **Owner-Only Permissions (SEC-01)**: Key files are written with `0o600` permissions (read/write by owner only) on POSIX.
+ - **Memory Zeroing (SEC-02)**: All cryptographic key materials (`private_key`, `shared_secret`, `dek`/`sym_key`, `kek`) are explicitly zeroed out in-place in memory immediately after use (using `ctypes` memory overwrites in Python and `.fill(0)` on `Uint8Array` in JavaScript).
+ - **Atomic Swap Writes (SEC-04)**: During decryption/rotation, output files are written to a temporary location (with secure `0o600` permissions) first and swapped atomically upon success, preventing partial plaintexts on failure.
+ - **OOM Prevention (SEC-05)**: Configurable file size checks (default limit of `512 MB`) reject excessively large inputs before memory allocation to prevent heap exhaustion/denial-of-service.
+ - **Tamper Detection**: AES-256-GCM authenticated encryption guarantees payload integrity and detects chunk re-ordering or tampering.
  
  **Found a vulnerability?** Please open a private GitHub Security Advisory — do not file a public issue.
  

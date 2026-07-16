@@ -107,6 +107,38 @@ pqc decrypt secret.pqc recovered.txt keys/alice_private.key
 
 ---
 
+## `pqc rotate`
+
+Rotate the recipient key of a Version 3 `.pqc` file. The underlying ciphertext payload is copied directly without being decrypted or re-encrypted.
+
+```bash
+pqc rotate INPUT_FILE OUTPUT_FILE OLD_PRIVATE_KEY NEW_PUBLIC_KEY [OPTIONS]
+```
+
+**Arguments:**
+
+| Argument | Description |
+|---|---|
+| `INPUT_FILE` | Version 3 `.pqc` encrypted file (must exist) |
+| `OUTPUT_FILE` | Destination rotated `.pqc` file |
+| `OLD_PRIVATE_KEY` | Current recipient's private key file |
+| `NEW_PUBLIC_KEY` | New recipient's public key file |
+
+**Options:**
+
+| Option | Default | Description |
+|---|---|---|
+| `--verbose`, `-v` | off | Enable debug logging |
+
+**Example:**
+```bash
+pqc rotate secret.pqc rotated.pqc keys/alice_private.key keys/bob_public.key
+# [pqc] Rotating key for 'secret.pqc' …
+# [pqc] ✓ Rotated -> /abs/path/rotated.pqc
+```
+
+---
+
 ## Exit Codes
 
 | Code | Meaning |

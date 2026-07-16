@@ -1,6 +1,6 @@
 {
   "name": "syrcrypt",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "JavaScript/TypeScript SDK for SyrCrypt — quantum-safe local file encryption using ML-KEM-768 and AES-256-GCM",
   "type": "module",
   "main": "./dist/index.js",

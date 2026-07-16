@@ -9,7 +9,7 @@ import { PQCEncryptionError, PQCDecryptionError, PQCFormatError } from './errors
 
 export const MAX_FILE_SIZE = 512 * 1024 * 1024; // 512 MB
 
-function zeroBytes(data: Uint8Array): void {
+export function zeroBytes(data: Uint8Array): void {
   // SEC-02: Overwrite key memory with zeros before garbage collection
   try {
     data.fill(0);
@@ -46,7 +46,11 @@ export class Client {
 
     const keys = generateKeyPair();
     const manager = new KeyManager(outputDir);
-    return manager.saveKeyPair(keys.publicKey, keys.privateKey, name);
+    try {
+      return await manager.saveKeyPair(keys.publicKey, keys.privateKey, name);
+    } finally {
+      zeroBytes(keys.privateKey);
+    }
   }
 
   /**
@@ -89,76 +93,82 @@ export class Client {
     const info = Buffer.from('SyrCrypt KEK Derivation', 'ascii');
     const kek = hkdfDerive(sharedSecret, baseNonce, info, 32);
 
-    // 4. Encrypt DEK with KEK
-    const adDek = Buffer.from('SyrCrypt DEK Envelope', 'ascii');
-    const { ciphertext: encryptedDek } = aesGcmEncrypt(kek, dek, baseNonce, adDek);
+    try {
+      // 4. Encrypt DEK with KEK
+      const adDek = Buffer.from('SyrCrypt DEK Envelope', 'ascii');
+      const { ciphertext: encryptedDek } = aesGcmEncrypt(kek, dek, baseNonce, adDek);
 
-    const destDir = path.dirname(outputPath);
-    if (!fs.existsSync(destDir)) {
-      fs.mkdirSync(destDir, { recursive: true });
-    }
-
-    if (useStreaming) {
-      const chunkSize = 1 * 1024 * 1024; // 1 MB chunk size
-      const headerBytes = serializeHeader(kemCiphertext, baseNonce, chunkSize, 'ML-KEM-768', 3, encryptedDek);
-
-      const outFd = fs.openSync(outputPath, 'w');
-      fs.writeSync(outFd, headerBytes);
-
-      const inFd = fs.openSync(inputPath, 'r');
-      try {
-        let chunkIndex = 0;
-        const buffer = Buffer.alloc(chunkSize);
-        let bytesRead = fs.readSync(inFd, buffer, 0, chunkSize, null);
-
-        while (true) {
-          const nextBuffer = Buffer.alloc(chunkSize);
-          const nextBytesRead = fs.readSync(inFd, nextBuffer, 0, chunkSize, null);
-          const isLast = nextBytesRead === 0 ? 1 : 0;
-
-          const currentChunk = buffer.subarray(0, bytesRead);
-
-          const ad = Buffer.alloc(5);
-          ad.writeUInt32BE(chunkIndex, 0);
-          ad.writeUInt8(isLast, 4);
-
-          const chunkNonce = Buffer.alloc(12);
-          Buffer.from(baseNonce).copy(chunkNonce, 0, 0, 8);
-          chunkNonce.writeUInt32BE(chunkIndex, 8);
-
-          const { ciphertext: encryptedChunk } = aesGcmEncrypt(
-            dek,
-            currentChunk,
-            chunkNonce,
-            ad,
-          );
-
-          const lenBuf = Buffer.alloc(4);
-          lenBuf.writeUInt32BE(encryptedChunk.length, 0);
-
-          fs.writeSync(outFd, lenBuf);
-          fs.writeSync(outFd, encryptedChunk);
-
-          if (isLast) {
-            break;
-          }
-
-          nextBuffer.copy(buffer, 0, 0, nextBytesRead);
-          bytesRead = nextBytesRead;
-          chunkIndex++;
-        }
-      } finally {
-        fs.closeSync(inFd);
-        fs.closeSync(outFd);
+      const destDir = path.dirname(outputPath);
+      if (!fs.existsSync(destDir)) {
+        fs.mkdirSync(destDir, { recursive: true });
       }
-    } else {
-      // Single Block Mode (Version 3)
-      const plaintext = fs.readFileSync(inputPath);
-      const { ciphertext: encryptedPayload } = aesGcmEncrypt(dek, plaintext, baseNonce);
 
-      const headerBytes = serializeHeader(kemCiphertext, baseNonce, 0, 'ML-KEM-768', 3, encryptedDek);
-      const blob = Buffer.concat([Buffer.from(headerBytes), Buffer.from(encryptedPayload)]);
-      fs.writeFileSync(outputPath, blob);
+      if (useStreaming) {
+        const chunkSize = 1 * 1024 * 1024; // 1 MB chunk size
+        const headerBytes = serializeHeader(kemCiphertext, baseNonce, chunkSize, 'ML-KEM-768', 3, encryptedDek);
+
+        const outFd = fs.openSync(outputPath, 'w');
+        fs.writeSync(outFd, headerBytes);
+
+        const inFd = fs.openSync(inputPath, 'r');
+        try {
+          let chunkIndex = 0;
+          const buffer = Buffer.alloc(chunkSize);
+          let bytesRead = fs.readSync(inFd, buffer, 0, chunkSize, null);
+
+          while (true) {
+            const nextBuffer = Buffer.alloc(chunkSize);
+            const nextBytesRead = fs.readSync(inFd, nextBuffer, 0, chunkSize, null);
+            const isLast = nextBytesRead === 0 ? 1 : 0;
+
+            const currentChunk = buffer.subarray(0, bytesRead);
+
+            const ad = Buffer.alloc(5);
+            ad.writeUInt32BE(chunkIndex, 0);
+            ad.writeUInt8(isLast, 4);
+
+            const chunkNonce = Buffer.alloc(12);
+            Buffer.from(baseNonce).copy(chunkNonce, 0, 0, 8);
+            chunkNonce.writeUInt32BE(chunkIndex, 8);
+
+            const { ciphertext: encryptedChunk } = aesGcmEncrypt(
+              dek,
+              currentChunk,
+              chunkNonce,
+              ad,
+            );
+
+            const lenBuf = Buffer.alloc(4);
+            lenBuf.writeUInt32BE(encryptedChunk.length, 0);
+
+            fs.writeSync(outFd, lenBuf);
+            fs.writeSync(outFd, encryptedChunk);
+
+            if (isLast) {
+              break;
+            }
+
+            nextBuffer.copy(buffer, 0, 0, nextBytesRead);
+            bytesRead = nextBytesRead;
+            chunkIndex++;
+          }
+        } finally {
+          fs.closeSync(inFd);
+          fs.closeSync(outFd);
+        }
+      } else {
+        // Single Block Mode (Version 3)
+        const plaintext = fs.readFileSync(inputPath);
+        const { ciphertext: encryptedPayload } = aesGcmEncrypt(dek, plaintext, baseNonce);
+
+        const headerBytes = serializeHeader(kemCiphertext, baseNonce, 0, 'ML-KEM-768', 3, encryptedDek);
+        const blob = Buffer.concat([Buffer.from(headerBytes), Buffer.from(encryptedPayload)]);
+        fs.writeFileSync(outputPath, blob);
+      }
+    } finally {
+      zeroBytes(sharedSecret);
+      zeroBytes(dek);
+      zeroBytes(kek);
     }
 
     return path.resolve(outputPath);
@@ -224,15 +234,18 @@ export class Client {
     const tmpPath = path.join(destDir, `.pqc_decrypt_tmp_${randomSuffix}`);
     let outFd: number | null = null;
 
-    try {
-      const sharedSecret = decapsulate(kemCiphertext, privateKey);
+    let sharedSecret: Uint8Array | null = null;
+    let kek: Uint8Array | null = null;
+    let symKey: Uint8Array | null = null;
 
-      let symKey: Uint8Array;
+    try {
+      sharedSecret = decapsulate(kemCiphertext, privateKey);
+
       if (version === 1 || version === 2) {
         symKey = sharedSecret;
       } else if (version === 3) {
         const info = Buffer.from('SyrCrypt KEK Derivation', 'ascii');
-        const kek = hkdfDerive(sharedSecret, nonce, info, 32);
+        kek = hkdfDerive(sharedSecret, nonce, info, 32);
         const adDek = Buffer.from('SyrCrypt DEK Envelope', 'ascii');
         symKey = aesGcmDecrypt(kek, nonce, encryptedDek, adDek);
       } else {
@@ -240,7 +253,7 @@ export class Client {
       }
 
       if (isStreaming) {
-        outFd = fs.openSync(tmpPath, 'w');
+        outFd = fs.openSync(tmpPath, 'w', 0o600);
         let filePos = headerOffset;
 
         const lenBuf = Buffer.alloc(4);
@@ -303,7 +316,7 @@ export class Client {
           fs.readFileSync(inputPath).subarray(bytesRead),
         ]);
         const plaintext = aesGcmDecrypt(symKey, nonce, payload);
-        fs.writeFileSync(tmpPath, plaintext);
+        fs.writeFileSync(tmpPath, plaintext, { mode: 0o600 });
       }
 
       fs.renameSync(tmpPath, outputPath);
@@ -320,6 +333,15 @@ export class Client {
         fs.closeSync(outFd);
       }
       zeroBytes(privateKey);
+      if (sharedSecret !== null) {
+        zeroBytes(sharedSecret);
+      }
+      if (kek !== null) {
+        zeroBytes(kek);
+      }
+      if (symKey !== null && symKey !== sharedSecret) {
+        zeroBytes(symKey);
+      }
     }
 
     return path.resolve(outputPath);
@@ -363,6 +385,12 @@ export class Client {
     const tmpPath = path.join(destDir, `.pqc_rotate_tmp_${randomSuffix}`);
     let outFd: number | null = null;
 
+    let oldSharedSecret: Uint8Array | null = null;
+    let oldKek: Uint8Array | null = null;
+    let dek: Uint8Array | null = null;
+    let newSharedSecret: Uint8Array | null = null;
+    let newKek: Uint8Array | null = null;
+
     try {
       const parsed = parseHeader(prefixBuf.subarray(0, bytesRead));
       const { version, kemCiphertext, nonce, chunkSize, headerOffset, encryptedDek } = parsed;
@@ -372,17 +400,18 @@ export class Client {
       }
 
       // 1. Recover DEK
-      const oldSharedSecret = decapsulate(kemCiphertext, oldPrivateKey);
+      oldSharedSecret = decapsulate(kemCiphertext, oldPrivateKey);
       const info = Buffer.from('SyrCrypt KEK Derivation', 'ascii');
-      const oldKek = hkdfDerive(oldSharedSecret, nonce, info, 32);
+      oldKek = hkdfDerive(oldSharedSecret, nonce, info, 32);
       const adDek = Buffer.from('SyrCrypt DEK Envelope', 'ascii');
-      const dek = aesGcmDecrypt(oldKek, nonce, encryptedDek, adDek);
+      dek = aesGcmDecrypt(oldKek, nonce, encryptedDek, adDek);
 
       // 2. Encapsulate for new public key
-      const { kemCiphertext: newKemCiphertext, sharedSecret: newSharedSecret } = encapsulate(newPublicKey);
+      const { kemCiphertext: newKemCiphertext, sharedSecret: ss } = encapsulate(newPublicKey);
+      newSharedSecret = ss;
 
       // 3. Derive new KEK and encrypt the same DEK using existing nonce
-      const newKek = hkdfDerive(newSharedSecret, nonce, info, 32);
+      newKek = hkdfDerive(newSharedSecret, nonce, info, 32);
       const { ciphertext: newEncryptedDek } = aesGcmEncrypt(newKek, dek, nonce, adDek);
 
       // 4. Serialize the new Version 3 header
@@ -396,7 +425,7 @@ export class Client {
       );
 
       // 6. Write new header and copy the payload from input to output
-      outFd = fs.openSync(tmpPath, 'w');
+      outFd = fs.openSync(tmpPath, 'w', 0o600);
       fs.writeSync(outFd, newHeader);
 
       let filePos = headerOffset;
@@ -432,6 +461,21 @@ export class Client {
       throw err;
     } finally {
       zeroBytes(oldPrivateKey);
+      if (oldSharedSecret !== null) {
+        zeroBytes(oldSharedSecret);
+      }
+      if (oldKek !== null) {
+        zeroBytes(oldKek);
+      }
+      if (dek !== null) {
+        zeroBytes(dek);
+      }
+      if (newSharedSecret !== null) {
+        zeroBytes(newSharedSecret);
+      }
+      if (newKek !== null) {
+        zeroBytes(newKek);
+      }
     }
 
     return path.resolve(outputPath);

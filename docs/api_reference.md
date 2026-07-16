@@ -88,6 +88,38 @@ client.decrypt_file("report.pqc", "report_recovered.pdf", "keys/alice_private.ke
 
 ---
 
+### `client.rotate_key(input_path, output_path, old_private_key_path, new_public_key_path)`
+
+Rotate the recipient public key of a Version 3 `.pqc` file. The underlying ciphertext payload is copied directly to the new file without being decrypted or re-encrypted.
+
+**Parameters:**
+| Name | Type | Description |
+|---|---|---|
+| `input_path` | `str \| Path` | Version 3 `.pqc` file to rotate |
+| `output_path` | `str \| Path` | Destination `.pqc` file with the rotated key |
+| `old_private_key_path` | `str \| Path` | The current recipient's private key file (used to recover the DEK) |
+| `new_public_key_path` | `str \| Path` | The new recipient's public key file (used to encapsulate the DEK) |
+
+**Returns:** `Path` — resolved path of the rotated `.pqc` file.
+
+**Raises:**
+- `FileNotFoundError` — if `input_path`, `old_private_key_path`, or `new_public_key_path` does not exist
+- `PQCKeyError` — if key files cannot be loaded or have wrong size
+- `PQCFormatError` — if the input file is not Version 3
+- `PQCDecryptionError` — if KEM decapsulation fails when recovering the DEK
+
+**Example:**
+```python
+client.rotate_key(
+    "report.pqc",
+    "report_rotated.pqc",
+    "keys/alice_private.key",
+    "keys/bob_public.key"
+)
+```
+
+---
+
 ## Exceptions
 
 All exceptions are subclasses of `PQCError`.
