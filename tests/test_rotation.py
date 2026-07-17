@@ -153,11 +153,11 @@ def test_cli_rotation(tmp_path: Path, keypairs: dict[str, tuple[Path, Path]]):
     in_file.write_bytes(plaintext)
     
     enc_file = tmp_path / "cli_alice.pqc"
-    subprocess.run(["pqc", "encrypt", str(in_file), str(enc_file), str(pub_a)], check=True)
+    subprocess.run(["syrcrypt", "encrypt", str(in_file), str(enc_file), str(pub_a)], check=True)
     
     rotated_file = tmp_path / "cli_bob.pqc"
-    subprocess.run(["pqc", "rotate", str(enc_file), str(rotated_file), str(priv_a), str(pub_b)], check=True)
+    subprocess.run(["syrcrypt", "rotate", str(enc_file), str(rotated_file), str(priv_a), str(pub_b)], check=True)
     
     dec_file = tmp_path / "cli_recovered.txt"
-    subprocess.run(["pqc", "decrypt", str(rotated_file), str(dec_file), str(priv_b)], check=True)
+    subprocess.run(["syrcrypt", "decrypt", str(rotated_file), str(dec_file), str(priv_b)], check=True)
     assert dec_file.read_bytes() == plaintext

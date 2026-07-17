@@ -38,7 +38,7 @@ dev = [
 ]
 
 [project.scripts]
-pqc = "syrcrypt.cli.main:app"
+syrcrypt = "syrcrypt.cli.main:app"
 
 [project.urls]
 Homepage = "https://github.com/pqc-secure/pqc-secure"
