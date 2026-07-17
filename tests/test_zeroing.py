@@ -1,5 +1,5 @@
 import pytest
-from syrcrypt.client import _zero_bytes
+from syrcrypt.daemon.engine import _zero_bytes
 
 def test_zero_bytes_clears_memory():
     # Long bytes object (length >= 8) should be cleared

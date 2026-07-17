@@ -251,6 +251,126 @@ def rotate(
 
 
 # ---------------------------------------------------------------------------
+# Daemon commands
+# ---------------------------------------------------------------------------
+
+@app.command("start")
+def start(
+    verbose: bool = _verbose_option,
+) -> None:
+    """Start the background SyrCrypt daemon (pqcd)."""
+    _configure_logging(verbose)
+    from syrcrypt.daemon.ipc import connect_client
+    import subprocess
+    import time
+    
+    # Check if already running
+    try:
+        conn = connect_client()
+        conn.close()
+        typer.echo("[pqc] Daemon (pqcd) is already running.")
+        return
+    except Exception:
+        pass
+        
+    typer.echo("[pqc] Starting background daemon (pqcd) …")
+    
+    # Spawn background daemon process
+    import sys
+    from syrcrypt.daemon.ipc import get_ipc_dir
+    try:
+        log_path = get_ipc_dir() / "daemon.log"
+        log_file = open(log_path, "a", encoding="utf-8")
+        if sys.platform == "win32":
+            # On Windows, we need DETACHED_PROCESS to fully detach the daemon
+            # subprocess.CREATE_NEW_PROCESS_GROUP = 512
+            # DETACHED_PROCESS = 8
+            creationflags = 0x00000200 | 0x00000008
+            subprocess.Popen(
+                [sys.executable, "-u", "-m", "syrcrypt.daemon.daemon"],
+                creationflags=creationflags,
+                stdout=log_file,
+                stderr=log_file,
+                close_fds=False
+            )
+        else:
+            subprocess.Popen(
+                [sys.executable, "-u", "-m", "syrcrypt.daemon.daemon"],
+                start_new_session=True,
+                stdout=log_file,
+                stderr=log_file,
+                close_fds=True
+            )
+            
+        # Give it a second to start and bind socket
+        for _ in range(15):
+            time.sleep(0.2)
+            try:
+                conn = connect_client()
+                conn.close()
+                typer.echo("[pqc] [OK] Daemon started successfully.")
+                return
+            except Exception:
+                pass
+        typer.echo("[pqc] ERROR: Daemon process was spawned, but did not respond to socket handshake.", err=True)
+        raise typer.Exit(code=1)
+    except Exception as e:
+        typer.echo(f"[pqc] ERROR: Failed to spawn daemon process: {e}", err=True)
+        raise typer.Exit(code=1)
+
+
+@app.command("stop")
+def stop(
+    verbose: bool = _verbose_option,
+) -> None:
+    """Stop the running background SyrCrypt daemon (pqcd)."""
+    _configure_logging(verbose)
+    from syrcrypt.daemon.ipc import connect_client
+    import json
+    
+    try:
+        conn = connect_client()
+    except Exception:
+        typer.echo("[pqc] Daemon (pqcd) is not running.")
+        return
+        
+    typer.echo("[pqc] Stopping daemon …")
+    try:
+        req = {
+            "jsonrpc": "2.0",
+            "method": "stop_daemon",
+            "params": {},
+            "id": 1
+        }
+        conn.sendall((json.dumps(req) + "\n").encode("utf-8"))
+        # Read shutdown ack
+        resp = conn.recv(1024).decode("utf-8").strip()
+        conn.close()
+        typer.echo("[pqc] [OK] Daemon stopped.")
+    except Exception as e:
+        typer.echo(f"[pqc] ERROR: Failed to stop daemon: {e}", err=True)
+        raise typer.Exit(code=1)
+
+
+@app.command("status")
+def status(
+    verbose: bool = _verbose_option,
+) -> None:
+    """Check the status of the background SyrCrypt daemon (pqcd)."""
+    _configure_logging(verbose)
+    from syrcrypt.daemon.ipc import connect_client, get_ipc_address
+    
+    address = get_ipc_address()
+    try:
+        conn = connect_client()
+        conn.close()
+        typer.echo(f"[pqc] Daemon (pqcd) is RUNNING. (IPC: {address})")
+    except Exception:
+        typer.echo(f"[pqc] Daemon (pqcd) is NOT running. (IPC: {address})")
+        raise typer.Exit(code=1)
+
+
+# ---------------------------------------------------------------------------
 # Version callback
 # ---------------------------------------------------------------------------
 

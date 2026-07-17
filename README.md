@@ -76,6 +76,20 @@
  pip install syrcrypt
  ```
  
+ ### Running the Local Security Runtime
+ 
+ SyrCrypt runs over a local background daemon (`pqcd`). You must start the daemon before calling the SDK methods:
+ 
+ ```bash
+ pqc start
+ ```
+ 
+ You can check status or stop the daemon at any time:
+ ```bash
+ pqc status
+ pqc stop
+ ```
+ 
  ### Python API
  
  ```python
@@ -332,12 +346,11 @@
  
  ## Roadmap
  
- - [x] **v0.1** — Python SDK (ML-KEM-768 + AES-256-GCM + `.pqc` format + CLI)
- - [x] **v0.2** — JavaScript SDK (Node.js First, browser-compatible architecture)
- - [x] **v0.3** — Cross-language `.pqc` interop (Python ↔ JS validation tests)
- - [x] **v0.4** — File streaming for large files (multi-GB)
- - [x] **v0.5** — Key derivation (HKDF) and key rotation
- - [x] **v1.0** — Stable API, audit-ready
+ - [x] **v1.x** — Python/JS SDK & CLI (ML-KEM-768 + AES-256-GCM + file streaming + rotation)
+ - [x] **v2.x** — Local Security Runtime (Background daemon `pqcd` + socket IPC channels)
+ - [ ] **v3.x** — Desktop Application (Tauri Dashboard & Drag-and-Drop)
+ - [ ] **v4.x** — Enterprise Management Server (Control Plane & Policy Engine)
+ - [ ] **v5.x** — Advanced Security (TPM, Enclave bindings, and ML-DSA PKI)
  
  ---
  
