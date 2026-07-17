@@ -174,6 +174,18 @@ class PQCServer:
                     new_public_key_path=params.get("new_public_key_path")
                 )
                 response["result"] = out
+            elif method == "list_keys":
+                from pathlib import Path
+                ipc_dir = Path.home() / ".syrcrypt"
+                keys = []
+                if ipc_dir.exists():
+                    for f in ipc_dir.glob("*.key"):
+                        keys.append({
+                            "name": f.stem.replace("_public", "").replace("_private", ""),
+                            "path": str(f.resolve()),
+                            "type": "public" if f.name.endswith("_public.key") else "private"
+                        })
+                response["result"] = keys
             else:
                 response["error"] = {
                     "code": -32601,
