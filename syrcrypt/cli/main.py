@@ -1,19 +1,19 @@
 """
-PQC Secure — Command Line Interface.
+SyrCrypt — Command Line Interface.
 
-Entry point registered as ``pqc`` in pyproject.toml.
+Entry point registered as ``syrcrypt`` in pyproject.toml.
 
 Commands
 --------
-pqc genkey   Generate a new ML-KEM-768 keypair
-pqc encrypt  Encrypt a file into a .pqc container
-pqc decrypt  Decrypt a .pqc file
+syrcrypt genkey   Generate a new ML-KEM-768 keypair
+syrcrypt encrypt  Encrypt a file into a .pqc container
+syrcrypt decrypt  Decrypt a .pqc file
 
 Usage examples::
 
-    pqc genkey --output-dir ./keys --name alice
-    pqc encrypt secret.txt secret.pqc keys/alice_public.key
-    pqc decrypt secret.pqc recovered.txt keys/alice_private.key
+    syrcrypt genkey --output-dir ./keys --name alice
+    syrcrypt encrypt secret.txt secret.pqc keys/alice_public.key
+    syrcrypt decrypt secret.pqc recovered.txt keys/alice_private.key
 """
 
 from __future__ import annotations
@@ -35,9 +35,9 @@ from syrcrypt.exceptions import PQCError
 # ---------------------------------------------------------------------------
 
 app = typer.Typer(
-    name="pqc",
+    name="syrcrypt",
     help=(
-        "PQC Secure — quantum-safe file encryption.\n\n"
+        "SyrCrypt — quantum-safe file encryption.\n\n"
         "All cryptography runs locally on your machine using ML-KEM-768 + AES-256-GCM."
     ),
     no_args_is_help=True,
@@ -96,18 +96,18 @@ def genkey(
 ) -> None:
     """Generate a new ML-KEM-768 keypair."""
     _configure_logging(verbose)
-    typer.echo(f"[pqc] Generating ML-KEM-768 keypair …")
+    typer.echo(f"[syrcrypt] Generating ML-KEM-768 keypair …")
 
     client = Client()
     try:
         pub_path, priv_path = client.generate_keys(output_dir=output_dir, name=name)
     except PQCError as exc:
-        typer.echo(f"[pqc] ERROR: {exc}", err=True)
+        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
 
-    typer.echo(f"[pqc] [OK] Public key  -> {pub_path}")
-    typer.echo(f"[pqc] [OK] Private key -> {priv_path}")
-    typer.echo("[pqc] Done. Keep your private key safe!")
+    typer.echo(f"[syrcrypt] [OK] Public key  -> {pub_path}")
+    typer.echo(f"[syrcrypt] [OK] Private key -> {priv_path}")
+    typer.echo("[syrcrypt] Done. Keep your private key safe!")
 
 
 @app.command("encrypt")
@@ -132,7 +132,7 @@ def encrypt(
 ) -> None:
     """Encrypt INPUT_FILE into a self-contained .pqc container."""
     _configure_logging(verbose)
-    typer.echo(f"[pqc] Encrypting '{input_file}' …")
+    typer.echo(f"[syrcrypt] Encrypting '{input_file}' …")
 
     client = Client()
     try:
@@ -142,13 +142,13 @@ def encrypt(
             public_key_path=public_key,
         )
     except PQCError as exc:
-        typer.echo(f"[pqc] ERROR: {exc}", err=True)
+        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
     except FileNotFoundError as exc:
-        typer.echo(f"[pqc] ERROR: {exc}", err=True)
+        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
 
-    typer.echo(f"[pqc] [OK] Encrypted -> {out}")
+    typer.echo(f"[syrcrypt] [OK] Encrypted -> {out}")
 
 
 @app.command("decrypt")
@@ -177,7 +177,7 @@ def decrypt(
 ) -> None:
     """Decrypt a .pqc file using a private key."""
     _configure_logging(verbose)
-    typer.echo(f"[pqc] Decrypting '{input_file}' …")
+    typer.echo(f"[syrcrypt] Decrypting '{input_file}' …")
 
     client = Client()
     try:
@@ -187,13 +187,13 @@ def decrypt(
             private_key_path=private_key,
         )
     except PQCError as exc:
-        typer.echo(f"[pqc] ERROR: {exc}", err=True)
+        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
     except FileNotFoundError as exc:
-        typer.echo(f"[pqc] ERROR: {exc}", err=True)
+        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
 
-    typer.echo(f"[pqc] [OK] Decrypted -> {out}")
+    typer.echo(f"[syrcrypt] [OK] Decrypted -> {out}")
 
 
 @app.command("rotate")
@@ -230,7 +230,7 @@ def rotate(
 ) -> None:
     """Rotate the recipient key of a Version 3 .pqc file."""
     _configure_logging(verbose)
-    typer.echo(f"[pqc] Rotating key for '{input_file}' …")
+    typer.echo(f"[syrcrypt] Rotating key for '{input_file}' …")
 
     client = Client()
     try:
@@ -241,13 +241,13 @@ def rotate(
             new_public_key_path=new_public_key,
         )
     except PQCError as exc:
-        typer.echo(f"[pqc] ERROR: {exc}", err=True)
+        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
     except FileNotFoundError as exc:
-        typer.echo(f"[pqc] ERROR: {exc}", err=True)
+        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
 
-    typer.echo(f"[pqc] [OK] Rotated -> {out}")
+    typer.echo(f"[syrcrypt] [OK] Rotated -> {out}")
 
 
 # ---------------------------------------------------------------------------
@@ -268,12 +268,12 @@ def start(
     try:
         conn = connect_client()
         conn.close()
-        typer.echo("[pqc] Daemon (pqcd) is already running.")
+        typer.echo("[syrcrypt] Daemon (syrcryptd) is already running.")
         return
     except Exception:
         pass
         
-    typer.echo("[pqc] Starting background daemon (pqcd) …")
+    typer.echo("[syrcrypt] Starting background daemon (syrcryptd) …")
     
     # Spawn background daemon process
     import sys
@@ -308,14 +308,14 @@ def start(
             try:
                 conn = connect_client()
                 conn.close()
-                typer.echo("[pqc] [OK] Daemon started successfully.")
+                typer.echo("[syrcrypt] [OK] Daemon started successfully.")
                 return
             except Exception:
                 pass
-        typer.echo("[pqc] ERROR: Daemon process was spawned, but did not respond to socket handshake.", err=True)
+        typer.echo("[syrcrypt] ERROR: Daemon process was spawned, but did not respond to socket handshake.", err=True)
         raise typer.Exit(code=1)
     except Exception as e:
-        typer.echo(f"[pqc] ERROR: Failed to spawn daemon process: {e}", err=True)
+        typer.echo(f"[syrcrypt] ERROR: Failed to spawn daemon process: {e}", err=True)
         raise typer.Exit(code=1)
 
 
@@ -331,10 +331,10 @@ def stop(
     try:
         conn = connect_client()
     except Exception:
-        typer.echo("[pqc] Daemon (pqcd) is not running.")
+        typer.echo("[syrcrypt] Daemon (syrcryptd) is not running.")
         return
         
-    typer.echo("[pqc] Stopping daemon …")
+    typer.echo("[syrcrypt] Stopping daemon …")
     try:
         req = {
             "jsonrpc": "2.0",
@@ -346,9 +346,9 @@ def stop(
         # Read shutdown ack
         resp = conn.recv(1024).decode("utf-8").strip()
         conn.close()
-        typer.echo("[pqc] [OK] Daemon stopped.")
+        typer.echo("[syrcrypt] [OK] Daemon stopped.")
     except Exception as e:
-        typer.echo(f"[pqc] ERROR: Failed to stop daemon: {e}", err=True)
+        typer.echo(f"[syrcrypt] ERROR: Failed to stop daemon: {e}", err=True)
         raise typer.Exit(code=1)
 
 
@@ -364,10 +364,98 @@ def status(
     try:
         conn = connect_client()
         conn.close()
-        typer.echo(f"[pqc] Daemon (pqcd) is RUNNING. (IPC: {address})")
+        typer.echo(f"[syrcrypt] Daemon (syrcryptd) is RUNNING. (IPC: {address})")
     except Exception:
-        typer.echo(f"[pqc] Daemon (pqcd) is NOT running. (IPC: {address})")
+        typer.echo(f"[syrcrypt] Daemon (syrcryptd) is NOT running. (IPC: {address})")
         raise typer.Exit(code=1)
+
+
+# ---------------------------------------------------------------------------
+# Enterprise registration command
+# ---------------------------------------------------------------------------
+
+@app.command("register")
+def register(
+    server: Annotated[
+        str,
+        typer.Option(
+            "--server",
+            "-s",
+            help="Enterprise server URL (e.g. https://corp.syrcrypt.com).",
+        ),
+    ],
+    org_token: Annotated[
+        str,
+        typer.Option(
+            "--org-token",
+            "-t",
+            help="Organisation token provided by your SyrCrypt admin.",
+        ),
+    ],
+    device_name: Annotated[
+        Optional[str],
+        typer.Option(
+            "--name",
+            "-n",
+            help="Human-readable device name (defaults to hostname).",
+        ),
+    ] = None,
+    verbose: bool = _verbose_option,
+) -> None:
+    """Register this device with a SyrCrypt Enterprise Management Server."""
+    import json
+    import socket as _socket
+    import urllib.request
+    import urllib.error
+
+    _configure_logging(verbose)
+
+    hostname = device_name or _socket.gethostname()
+    server = server.rstrip("/")
+
+    typer.echo(f"[syrcrypt] Registering device '{hostname}' with {server} …")
+
+    payload = json.dumps({
+        "org_token": org_token,
+        "hostname": hostname,
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        f"{server}/api/v1/devices/register",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        typer.echo(f"[syrcrypt] ERROR: Server returned HTTP {exc.code}: {exc.reason}", err=True)
+        raise typer.Exit(code=1)
+    except Exception as exc:
+        typer.echo(f"[syrcrypt] ERROR: Could not reach enterprise server: {exc}", err=True)
+        raise typer.Exit(code=1)
+
+    device_token = body.get("device_token")
+    device_id = body.get("device_id")
+    if not device_token:
+        typer.echo("[syrcrypt] ERROR: Server response missing device_token.", err=True)
+        raise typer.Exit(code=1)
+
+    # Write enterprise config to ~/.syrcrypt/enterprise.json
+    from syrcrypt.daemon.ipc import get_ipc_dir
+    cfg_path = get_ipc_dir() / "enterprise.json"
+    cfg = {
+        "server_url": server,
+        "device_id": device_id,
+        "device_token": device_token,
+        "org_token": org_token,
+        "hostname": hostname,
+    }
+    cfg_path.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    typer.echo(f"[syrcrypt] [OK] Device registered! ID: {device_id}")
+    typer.echo(f"[syrcrypt] Enterprise config saved to {cfg_path}")
+    typer.echo("[syrcrypt] Restart the daemon to activate enterprise reporting: syrcrypt stop && syrcrypt start")
 
 
 # ---------------------------------------------------------------------------
@@ -377,7 +465,7 @@ def status(
 
 def _version_callback(value: bool) -> None:
     if value:
-        typer.echo(f"pqc-secure version {__version__}")
+        typer.echo(f"syrcrypt version {__version__}")
         raise typer.Exit()
 
 
@@ -393,7 +481,7 @@ def main(
         ),
     ] = None,
 ) -> None:
-    """PQC Secure CLI — quantum-safe local file encryption."""
+    """SyrCrypt CLI — quantum-safe local file encryption."""
 
 
 if __name__ == "__main__":

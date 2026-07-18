@@ -15,6 +15,7 @@ from pathlib import Path
 
 from syrcrypt.daemon.engine import SyrCryptEngine
 from syrcrypt.daemon.ipc import accept_client, get_ipc_address, get_socket_type, get_token, PORT
+from syrcrypt.daemon.enterprise_agent import EnterpriseAgent, load_enterprise_config
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,13 @@ class PQCServer:
         self.server_socket: socket.socket | None = None
         self.is_running = False
         self.threads: list[threading.Thread] = []
+
+        # Enterprise agent — None for offline/community users
+        self._enterprise_agent: EnterpriseAgent | None = None
+        cfg = load_enterprise_config()
+        if cfg:
+            self._enterprise_agent = EnterpriseAgent(cfg)
+            logger.info("Enterprise agent configured for server: %s", cfg.get("server_url"))
 
     def start(self) -> None:
         """Bind socket and start accepting connections in a background thread."""
@@ -64,6 +72,10 @@ class PQCServer:
         t.start()
         self.threads.append(t)
 
+        # Start enterprise agent if configured
+        if self._enterprise_agent:
+            self._enterprise_agent.start()
+
     def stop(self) -> None:
         """Close listener socket and gracefully terminate all active connections."""
         self.is_running = False
@@ -82,7 +94,9 @@ class PQCServer:
                     Path(self.address).unlink()
                 except OSError:
                     pass
-        logger.info("pqcd stopped.")
+        if self._enterprise_agent:
+            self._enterprise_agent.stop()
+        logger.info("syrcryptd stopped.")
 
     def _accept_loop(self) -> None:
         while self.is_running:
@@ -149,6 +163,7 @@ class PQCServer:
                     name=params.get("name")
                 )
                 response["result"] = {"public_key_path": pub, "private_key_path": priv}
+                self._record_audit("genkey")
             elif method == "encrypt_file":
                 out = self.engine.encrypt_file(
                     input_path=params.get("input_path"),
@@ -158,6 +173,7 @@ class PQCServer:
                     stream_threshold=params.get("stream_threshold")
                 )
                 response["result"] = out
+                self._record_audit("encrypt", file_path=params.get("input_path"))
             elif method == "decrypt_file":
                 out = self.engine.decrypt_file(
                     input_path=params.get("input_path"),
@@ -166,6 +182,7 @@ class PQCServer:
                     max_file_size=params.get("max_file_size")
                 )
                 response["result"] = out
+                self._record_audit("decrypt", file_path=params.get("input_path"))
             elif method == "rotate_key":
                 out = self.engine.rotate_key(
                     input_path=params.get("input_path"),
@@ -174,6 +191,7 @@ class PQCServer:
                     new_public_key_path=params.get("new_public_key_path")
                 )
                 response["result"] = out
+                self._record_audit("rotate", file_path=params.get("input_path"))
             elif method == "list_keys":
                 from pathlib import Path
                 ipc_dir = Path.home() / ".syrcrypt"
@@ -193,6 +211,7 @@ class PQCServer:
                 }
         except Exception as exc:
             logger.error("Exception during method execution: %s", exc, exc_info=True)
+            self._record_audit(method, status="error", detail=str(exc))
             response["error"] = {
                 "code": -32603,
                 "message": str(exc),
@@ -200,6 +219,17 @@ class PQCServer:
             }
 
         return response
+
+    def _record_audit(
+        self,
+        event_type: str,
+        file_path: str | None = None,
+        status: str = "success",
+        detail: str | None = None,
+    ) -> None:
+        """Forward an audit event to the enterprise agent (no-op if not configured)."""
+        if self._enterprise_agent:
+            self._enterprise_agent.record_event(event_type, file_path, status, detail)
 
 
 def run_daemon() -> None:
@@ -214,7 +244,7 @@ def run_daemon() -> None:
     except KeyboardInterrupt:
         pass
     except Exception as e:
-        logger.fatal("pqcd daemon failure: %s", e)
+        logger.fatal("syrcryptd daemon failure: %s", e)
         sys.exit(1)
     finally:
         server.stop()
