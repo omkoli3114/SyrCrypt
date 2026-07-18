@@ -349,8 +349,8 @@
  - [x] **v1.x** — Python/JS SDK & CLI (ML-KEM-768 + AES-256-GCM + file streaming + rotation)
  - [x] **v2.x** — Local Security Runtime (Background daemon `syrcryptd` + socket IPC channels)
  - [x] **v3.x** — Desktop Application (Tauri Dashboard & Drag-and-Drop)
- - [ ] **v4.x** — Enterprise Management Server (Control Plane & Policy Engine)
- - [ ] **v5.x** — Advanced Security (TPM, Enclave bindings, and ML-DSA PKI)
+ - [x] **v4.x** — Enterprise Management Server (Control Plane & Policy Engine)
+ - [x] **v5.x** — Advanced Security (OS Keychain Key Sealing, Auto-rotation, and ML-DSA CA PKI)
  
  ---
  
@@ -365,6 +365,7 @@
  - **Atomic Swap Writes (SEC-04)**: During decryption/rotation, output files are written to a temporary location (with secure `0o600` permissions) first and swapped atomically upon success, preventing partial plaintexts on failure.
  - **OOM Prevention (SEC-05)**: Configurable file size checks (default limit of `512 MB`) reject excessively large inputs before memory allocation to prevent heap exhaustion/denial-of-service.
  - **Tamper Detection**: AES-256-GCM authenticated encryption guarantees payload integrity and detects chunk re-ordering or tampering.
+ - **Keychain Sealing (SEC-08)**: Private key files can optionally be sealed on disk via OS-native Keychains (Windows DPAPI, macOS Keychain Access, Linux Secret Service), encrypting them with a random 256-bit AES-GCM master key that never touches the filesystem in plaintext.
  
  **Found a vulnerability?** Please open a private GitHub Security Advisory — do not file a public issue.
  
