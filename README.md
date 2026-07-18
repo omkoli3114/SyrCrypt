@@ -41,7 +41,7 @@
  | Encrypted file formats are fragile | Self-contained **`.pqc` format** bundles everything needed to decrypt |
  | Large files cause out-of-memory errors | **Automatic chunked streaming** for files > 10 MB (RAM limit ≤ 10 MB) |
  | Crypto libraries are hard to use | **Simple Python and JS APIs** — generate, encrypt, decrypt |
- | No CLI for quick use | Full **`pqc` CLI** — one command to encrypt any file |
+ | No CLI for quick use | Full **`syrcrypt` CLI** — one command to encrypt any file |
  
  ---
  
@@ -78,16 +78,16 @@
  
  ### Running the Local Security Runtime
  
- SyrCrypt runs over a local background daemon (`pqcd`). You must start the daemon before calling the SDK methods:
+ SyrCrypt runs over a local background daemon (`syrcryptd`). You must start the daemon before calling the SDK methods:
  
  ```bash
- pqc start
+ syrcrypt start
  ```
  
  You can check status or stop the daemon at any time:
  ```bash
- pqc status
- pqc stop
+ syrcrypt status
+ syrcrypt stop
  ```
  
  ### Python API
@@ -139,16 +139,16 @@
  
  ```bash
  # Generate a keypair
- pqc genkey --output-dir ./keys --name alice
+ syrcrypt genkey --output-dir ./keys --name alice
  
  # Encrypt any file
- pqc encrypt contract.pdf contract.pqc keys/alice_public.key
+ syrcrypt encrypt contract.pdf contract.pqc keys/alice_public.key
  
  # Decrypt
- pqc decrypt contract.pqc contract_recovered.pdf keys/alice_private.key
+ syrcrypt decrypt contract.pqc contract_recovered.pdf keys/alice_private.key
  
  # Rotate recipient key
- pqc rotate contract.pqc contract_bob.pqc keys/alice_private.key keys/bob_public.key
+ syrcrypt rotate contract.pqc contract_bob.pqc keys/alice_private.key keys/bob_public.key
  ```
  
  ---
@@ -298,7 +298,7 @@
  │   ├── keys/
  │   │   └── manager.py      # Key file I/O
  │   └── cli/
- │       └── main.py         # pqc CLI (Typer)
+ │       └── main.py         # syrcrypt CLI (Typer)
  ├── tests/                  # Python tests, 100% passing
  ├── examples/               # Runnable demos
  ├── docs/                   # API reference, CLI, file format spec
@@ -332,12 +332,12 @@
  ## CLI Reference
  
  ```bash
- pqc --help              # All commands
- pqc genkey --help       # Keypair generation options
- pqc encrypt --help      # Encryption options
- pqc decrypt --help      # Decryption options
- pqc rotate --help       # Key rotation options
- pqc --version           # Show version
+ syrcrypt --help              # All commands
+ syrcrypt genkey --help       # Keypair generation options
+ syrcrypt encrypt --help      # Encryption options
+ syrcrypt decrypt --help      # Decryption options
+ syrcrypt rotate --help       # Key rotation options
+ syrcrypt --version           # Show version
  ```
  
  Full reference: [`docs/cli.md`](docs/cli.md)
@@ -347,8 +347,8 @@
  ## Roadmap
  
  - [x] **v1.x** — Python/JS SDK & CLI (ML-KEM-768 + AES-256-GCM + file streaming + rotation)
- - [x] **v2.x** — Local Security Runtime (Background daemon `pqcd` + socket IPC channels)
- - [ ] **v3.x** — Desktop Application (Tauri Dashboard & Drag-and-Drop)
+ - [x] **v2.x** — Local Security Runtime (Background daemon `syrcryptd` + socket IPC channels)
+ - [x] **v3.x** — Desktop Application (Tauri Dashboard & Drag-and-Drop)
  - [ ] **v4.x** — Enterprise Management Server (Control Plane & Policy Engine)
  - [ ] **v5.x** — Advanced Security (TPM, Enclave bindings, and ML-DSA PKI)
  
