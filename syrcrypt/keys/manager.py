@@ -19,6 +19,7 @@ import stat
 from pathlib import Path
 
 from syrcrypt.exceptions import PQCKeyError
+from syrcrypt.keys.sealing import seal_key, unseal_key
 
 logger = logging.getLogger(__name__)
 
@@ -42,9 +43,8 @@ class KeyManager:
     """
     Handles reading and writing ML-KEM-768 key files.
 
-    Keys are stored as raw binary files (no encoding, no headers).
-    Private key files are created with owner-read-only permissions on POSIX
-    systems (``chmod 600``).
+    Keys are stored as raw binary files (no encoding, no headers) or as sealed
+    key envelopes (.key.enc) locked by the OS Keychain.
 
     Parameters
     ----------
@@ -65,6 +65,7 @@ class KeyManager:
         public_key: bytes,
         private_key: bytes,
         name: str = "key",
+        seal: bool = False,
     ) -> tuple[Path, Path]:
         """
         Write a keypair to *output_dir*.
@@ -78,7 +79,9 @@ class KeyManager:
         name:
             Base name prefix for the generated files.
             Must contain only alphanumeric characters, hyphens, or underscores.
-            Produces ``<name>_public.key`` and ``<name>_private.key``.
+            Produces ``<name>_public.key`` and ``<name>_private.key`` (or ``_private.key.enc``).
+        seal:
+            If True, seals the private key using the OS secure credentials store.
 
         Returns
         -------
@@ -102,12 +105,18 @@ class KeyManager:
             ) from exc
 
         pub_path = self.output_dir / f"{name}_public.key"
-        priv_path = self.output_dir / f"{name}_private.key"
+        
+        if seal:
+            priv_path = self.output_dir / f"{name}_private.key.enc"
+            private_key_data = seal_key(private_key, name)
+        else:
+            priv_path = self.output_dir / f"{name}_private.key"
+            private_key_data = private_key
 
         # Public key: normal permissions (readable by others)
         self._write_key(pub_path, public_key, private=False)
         # SEC-01: Private key: owner-only permissions
-        self._write_key(priv_path, private_key, private=True)
+        self._write_key(priv_path, private_key_data, private=True)
 
         logger.info("Keypair saved: %s, %s", pub_path, priv_path)
         return pub_path, priv_path
@@ -139,12 +148,12 @@ class KeyManager:
 
     def load_private_key(self, path: str | Path) -> bytes:
         """
-        Load a private key from *path*.
+        Load a private key from *path*, automatically unsealing if it is encrypted.
 
         Parameters
         ----------
         path:
-            Filesystem path to the ``.key`` file.
+            Filesystem path to the ``.key`` or ``.key.enc`` file.
 
         Returns
         -------
@@ -154,9 +163,17 @@ class KeyManager:
         Raises
         ------
         PQCKeyError
-            If the file does not exist or is unreadable.
+            If the file does not exist, is unreadable, or OS Keychain validation fails.
         """
-        return self._read_key(path, label="private key")
+        p = Path(path)
+        raw_data = self._read_key(p, label="private key")
+        
+        # If it has the encrypted/sealed file extension, unseal it
+        if p.name.endswith(".key.enc"):
+            key_name = p.name.replace("_private.key.enc", "")
+            return unseal_key(raw_data, key_name)
+            
+        return raw_data
 
     # ------------------------------------------------------------------
     # Internal helpers

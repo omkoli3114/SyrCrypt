@@ -192,6 +192,78 @@ class EnterpriseAgent:
         except Exception as e:
             logger.warning("[enterprise] Failed to write policy.json: %s", e)
 
+        # Trigger auto-rotation check if policy is active
+        try:
+            self._check_and_rotate_keys(result)
+        except Exception as e:
+            logger.error("[enterprise] Error during auto-rotation check: %s", e)
+
+    def _check_and_rotate_keys(self, policies: list) -> None:
+        """Evaluate policies and rotate client KEM keys if required."""
+        rotate_policy = None
+        for p in policies:
+            if p.get("policy_type") == "auto_rotate":
+                rotate_policy = p
+                break
+        
+        if not rotate_policy:
+            return
+
+        interval_days = int(rotate_policy.get("config", {}).get("interval_days", 30))
+        from syrcrypt.daemon.ipc import get_ipc_dir
+        cert_path = get_ipc_dir() / "device.cert"
+        
+        should_rotate = False
+        if not cert_path.exists():
+            should_rotate = True
+        else:
+            # Check key file age
+            mtime = cert_path.stat().st_mtime
+            age_days = (time.time() - mtime) / 86400
+            if age_days >= interval_days:
+                should_rotate = True
+                
+        if not should_rotate:
+            return
+
+        logger.info("[enterprise] Key rotation interval reached. Initiating rotation...")
+        
+        import base64
+        from syrcrypt.crypto.kem import generate_keypair
+        from syrcrypt.keys.manager import KeyManager
+
+        # 1. Generate new KEM keypair
+        pub, priv = generate_keypair()
+        pub_b64 = base64.b64encode(pub).decode("utf-8")
+
+        # 2. Request CA signature from Enterprise Server
+        sign_resp = self._post("/api/v1/pki/sign", {
+            "device_id": self.device_id,
+            "device_token": self.device_token,
+            "public_kem_key_b64": pub_b64,
+        })
+        
+        if not sign_resp or "certificate_json" not in sign_resp:
+            logger.error("[enterprise] Key rotation failed: CA signing request failed.")
+            return
+
+        # 3. Write signed certificate to device.cert
+        cert_json = sign_resp["certificate_json"]
+        cert_path.write_text(cert_json, encoding="utf-8")
+
+        # 4. Seal private KEM key to OS Keychain and write to device_private.key.enc
+        manager = KeyManager(output_dir=get_ipc_dir())
+        manager.save_keypair(pub, priv, name="device", seal=True)
+
+        # 5. Record the rotation event
+        self.record_event(
+            event_type="rotate",
+            file_path="device_private.key.enc",
+            status="success",
+            detail=f"Automated key rotation completed successfully. New KEM key certified by CA.",
+        )
+        logger.info("[enterprise] Automated KEM key rotation completed successfully.")
+
 
 # ------------------------------------------------------------------
 # Config loader
