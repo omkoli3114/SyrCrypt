@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from syrcrypt import Client
+from broadencrypt import Client
 
 # Path to the JS helper command line wrapper
 JS_HELPER_PATH = Path(__file__).parent.parent / "js-sdk" / "tests" / "interop_helper.js"

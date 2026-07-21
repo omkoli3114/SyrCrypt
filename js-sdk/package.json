@@ -1,7 +1,7 @@
 {
-  "name": "syrcrypt",
+  "name": "broadencrypt",
   "version": "1.0.0",
-  "description": "JavaScript/TypeScript SDK for SyrCrypt — quantum-safe local file encryption using ML-KEM-768 and AES-256-GCM",
+  "description": "JavaScript/TypeScript SDK for BroadEncrypt — quantum-safe local file encryption using ML-KEM-768 and AES-256-GCM",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -29,7 +29,7 @@
     "encryption",
     "security"
   ],
-  "author": "SyrCrypt Contributors",
+  "author": "BroadEncrypt Contributors",
   "license": "MIT",
   "dependencies": {
     "@noble/post-quantum": "^0.2.0"

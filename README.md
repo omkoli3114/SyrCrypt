@@ -1,6 +1,6 @@
 <div align="center">
  
- <h1>🔐 SyrCrypt</h1>
+ <h1>🔐 BroadEncrypt</h1>
  
  <p><strong>Post-quantum encryption for the modern developer.</strong><br>
  Local. Open-source. Quantum-safe. No servers. No API keys. No compromise.</p>
@@ -14,40 +14,40 @@
  
  <br/>
  
- <img src="docs/demo.svg" alt="SyrCrypt CLI demo — genkey, encrypt, decrypt" width="680"/>
+ <img src="docs/demo.svg" alt="BroadEncrypt CLI demo — genkey, encrypt, decrypt" width="680"/>
  
  </div>
  
  ---
  
- ## What is SyrCrypt?
+ ## What is BroadEncrypt?
  
- SyrCrypt is a **local, open-source Post-Quantum Cryptography SDK** for developers who want to protect their data against both classical and quantum computer attacks — today, not someday.
+ BroadEncrypt is a **local, open-source Post-Quantum Cryptography SDK** for developers who want to protect their data against both classical and quantum computer attacks — today, not someday.
  
  > **Quantum computers will break RSA, ECDSA, and Diffie-Hellman.**  
  > NIST finalized post-quantum standards in 2024.  
- > SyrCrypt is the simplest way to adopt them.
+ > BroadEncrypt is the simplest way to adopt them.
  
  **Everything runs on your machine.** No cloud. No API. No data leaves your system.
  
  ---
  
- ## Why SyrCrypt?
+ ## Why BroadEncrypt?
  
- | Problem | SyrCrypt Solution |
+ | Problem | BroadEncrypt Solution |
  |---|---|
  | RSA/ECC will be broken by quantum computers | Uses **ML-KEM-768** (NIST FIPS 203) |
  | Most crypto SDKs require cloud APIs | **100% local** — runs entirely on your machine |
  | Encrypted file formats are fragile | Self-contained **`.pqc` format** bundles everything needed to decrypt |
  | Large files cause out-of-memory errors | **Automatic chunked streaming** for files > 10 MB (RAM limit ≤ 10 MB) |
  | Crypto libraries are hard to use | **Simple Python and JS APIs** — generate, encrypt, decrypt |
- | No CLI for quick use | Full **`syrcrypt` CLI** — one command to encrypt any file |
+ | No CLI for quick use | Full **`broadencrypt` CLI** — one command to encrypt any file |
  
  ---
  
  ## Quick Start
  
- > **Prerequisite:** `liboqs` must be available. Install from [Open Quantum Safe](https://github.com/open-quantum-safe/liboqs-python) before installing SyrCrypt:
+ > **Prerequisite:** `liboqs` must be available. Install from [Open Quantum Safe](https://github.com/open-quantum-safe/liboqs-python) before installing BroadEncrypt:
  > ```bash
  > pip install git+https://github.com/open-quantum-safe/liboqs-python.git
  > ```
@@ -57,14 +57,14 @@
  No need to clone, just install directly from the source:
  
  ```bash
- pip install git+https://github.com/omkoli3114/SyrCrypt.git
+ pip install git+https://github.com/omkoli3114/BroadEncrypt.git
  ```
  
  ### Option 2: Clone & Install locally (Developer Mode)
  
  ```bash
- git clone https://github.com/omkoli3114/SyrCrypt.git
- cd SyrCrypt
+ git clone https://github.com/omkoli3114/BroadEncrypt.git
+ cd BroadEncrypt
  pip install -e .
  ```
  
@@ -73,27 +73,27 @@
  Once published to PyPI, you will be able to install it globally:
  
  ```bash
- pip install syrcrypt
+ pip install broadencrypt
  ```
  
  ### Running the Local Security Runtime
  
- SyrCrypt runs over a local background daemon (`syrcryptd`). You must start the daemon before calling the SDK methods:
+ BroadEncrypt runs over a local background daemon (`broadencryptd`). You must start the daemon before calling the SDK methods:
  
  ```bash
- syrcrypt start
+ broadencrypt start
  ```
  
  You can check status or stop the daemon at any time:
  ```bash
- syrcrypt status
- syrcrypt stop
+ broadencrypt status
+ broadencrypt stop
  ```
  
  ### Python API
  
  ```python
- from syrcrypt import Client
+ from broadencrypt import Client
  
  # Automatically handles single-block (files ≤ 10MB) or streaming (files > 10MB)
  client = Client()
@@ -116,7 +116,7 @@
  ### JavaScript API (Node.js & TypeScript)
  
  ```javascript
- import { Client } from 'syrcrypt';
+ import { Client } from 'broadencrypt';
  
  const client = new Client();
  
@@ -139,16 +139,16 @@
  
  ```bash
  # Generate a keypair
- syrcrypt genkey --output-dir ./keys --name alice
+ broadencrypt genkey --output-dir ./keys --name alice
  
  # Encrypt any file
- syrcrypt encrypt contract.pdf contract.pqc keys/alice_public.key
+ broadencrypt encrypt contract.pdf contract.pqc keys/alice_public.key
  
  # Decrypt
- syrcrypt decrypt contract.pqc contract_recovered.pdf keys/alice_private.key
+ broadencrypt decrypt contract.pqc contract_recovered.pdf keys/alice_private.key
  
  # Rotate recipient key
- syrcrypt rotate contract.pqc contract_bob.pqc keys/alice_private.key keys/bob_public.key
+ broadencrypt rotate contract.pqc contract_bob.pqc keys/alice_private.key keys/bob_public.key
  ```
  
  ---
@@ -179,7 +179,7 @@
  
  ### Chunked-Streaming Mode (Version 2, > 10 MB)
  
- For large files, SyrCrypt automatically switches to Version 2. The file is encrypted and processed in 1 MB chunks:
+ For large files, BroadEncrypt automatically switches to Version 2. The file is encrypted and processed in 1 MB chunks:
  - **Unique Nonces**: Nonce per chunk `i` is derived as $\text{Base Nonce}[0..7] \mathbin{\Vert} \text{chunk\_index}$.
  - **Cryptographic Binding (AAD)**: Associated Data for chunk `i` is bound as $\text{chunk\_index} \mathbin{\Vert} \text{is\_last}$ to guard against chunk reordering, swapping, or truncation.
  
@@ -197,7 +197,7 @@
  
  ## The `.pqc` File Format
  
- SyrCrypt uses a self-describing binary format that bundles the encapsulated keys alongside the payload.
+ BroadEncrypt uses a self-describing binary format that bundles the encapsulated keys alongside the payload.
  
  ### Version 1: Single-Block Layout
  
@@ -251,7 +251,7 @@
  ## Error Handling
  
  ```python
- from syrcrypt import (
+ from broadencrypt import (
      Client,
      PQCDecryptionError,   # Wrong key or tampered file/chunk
      PQCFormatError,       # Invalid .pqc file or corrupted header
@@ -286,8 +286,8 @@
  ## Project Structure
  
  ```
- pqc-secure/
- ├── syrcrypt/             # Python SDK
+ broadencrypt/
+ ├── broadencrypt/             # Python SDK
  │   ├── client.py           # Public API: Client class (with streaming support)
  │   ├── exceptions.py       # Typed exception hierarchy
  │   ├── crypto/
@@ -298,7 +298,7 @@
  │   ├── keys/
  │   │   └── manager.py      # Key file I/O
  │   └── cli/
- │       └── main.py         # syrcrypt CLI (Typer)
+ │       └── main.py         # broadencrypt CLI (Typer)
  ├── tests/                  # Python tests, 100% passing
  ├── examples/               # Runnable demos
  ├── docs/                   # API reference, CLI, file format spec
@@ -332,12 +332,12 @@
  ## CLI Reference
  
  ```bash
- syrcrypt --help              # All commands
- syrcrypt genkey --help       # Keypair generation options
- syrcrypt encrypt --help      # Encryption options
- syrcrypt decrypt --help      # Decryption options
- syrcrypt rotate --help       # Key rotation options
- syrcrypt --version           # Show version
+ broadencrypt --help              # All commands
+ broadencrypt genkey --help       # Keypair generation options
+ broadencrypt encrypt --help      # Encryption options
+ broadencrypt decrypt --help      # Decryption options
+ broadencrypt rotate --help       # Key rotation options
+ broadencrypt --version           # Show version
  ```
  
  Full reference: [`docs/cli.md`](docs/cli.md)
@@ -347,7 +347,7 @@
  ## Roadmap
  
  - [x] **v1.x** — Python/JS SDK & CLI (ML-KEM-768 + AES-256-GCM + file streaming + rotation)
- - [x] **v2.x** — Local Security Runtime (Background daemon `syrcryptd` + socket IPC channels)
+ - [x] **v2.x** — Local Security Runtime (Background daemon `broadencryptd` + socket IPC channels)
  - [x] **v3.x** — Desktop Application (Tauri Dashboard & Drag-and-Drop)
  - [x] **v4.x** — Enterprise Management Server (Control Plane & Policy Engine)
  - [x] **v5.x** — Advanced Security (OS Keychain Key Sealing, Auto-rotation, and ML-DSA CA PKI)
@@ -356,7 +356,7 @@
  
  ## Security
  
- SyrCrypt is designed with security-first controls following post-quantum and classical hygiene standards:
+ BroadEncrypt is designed with security-first controls following post-quantum and classical hygiene standards:
  
  - **No custom cryptography.** All primitives come from [liboqs](https://github.com/open-quantum-safe/liboqs) (Open Quantum Safe), [cryptography.io](https://cryptography.io/) (PyCA), and [@noble/post-quantum](https://github.com/paulmillr/noble-post-quantum).
  - **No network calls or telemetry.** The SDK is 100% local and never transmits data.
@@ -390,7 +390,7 @@
  
  ## License
  
- MIT © SyrCrypt Contributors
+ MIT © BroadEncrypt Contributors
  
  ---
  

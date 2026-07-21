@@ -1,17 +1,17 @@
 """
-PQC Secure — Public package API.
+BroadEncrypt — Public package API.
 
 Import surface for end users::
 
-    from syrcrypt import Client
-    from syrcrypt import PQCError, PQCDecryptionError, PQCFormatError, PQCKeyError
+    from broadencrypt import Client
+    from broadencrypt import PQCError, PQCDecryptionError, PQCFormatError, PQCKeyError
 
 Everything else is considered an internal implementation detail.
 """
 
-from syrcrypt._version import __version__
-from syrcrypt.client import Client
-from syrcrypt.exceptions import (
+from broadencrypt._version import __version__
+from broadencrypt.client import Client
+from broadencrypt.exceptions import (
     PQCDecryptionError,
     PQCEncryptionError,
     PQCError,

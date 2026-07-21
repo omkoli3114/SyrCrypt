@@ -5,7 +5,7 @@ import net from 'node:net';
 import { PQCError, PQCKeyError, PQCFormatError, PQCDecryptionError, PQCEncryptionError } from './errors.js';
 
 function getIpcDir(): string {
-  return path.join(os.homedir(), '.syrcrypt');
+  return path.join(os.homedir(), '.broadencrypt');
 }
 
 function getToken(): string {
@@ -13,14 +13,14 @@ function getToken(): string {
   if (fs.existsSync(tokenFile)) {
     return fs.readFileSync(tokenFile, 'utf8').trim();
   }
-  throw new Error('Session token file not found. Is the SyrCrypt daemon (pqcd) running?');
+  throw new Error('Session token file not found. Is the BroadEncrypt daemon (pqcd) running?');
 }
 
 function getIpcAddress(): string | { port: number; host: string } {
   if (process.platform === 'win32') {
     return { port: 27937, host: '127.0.0.1' };
   } else {
-    return path.join(getIpcDir(), 'syrcrypt.sock');
+    return path.join(getIpcDir(), 'broadencrypt.sock');
   }
 }
 

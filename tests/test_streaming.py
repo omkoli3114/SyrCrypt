@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from syrcrypt import Client, PQCDecryptionError, PQCFormatError
-from syrcrypt.exceptions import PQCError
+from broadencrypt import Client, PQCDecryptionError, PQCFormatError
+from broadencrypt.exceptions import PQCError
 
 
 @pytest.fixture()

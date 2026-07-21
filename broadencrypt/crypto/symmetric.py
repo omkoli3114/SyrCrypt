@@ -20,7 +20,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from syrcrypt.exceptions import PQCDecryptionError, PQCEncryptionError
+from broadencrypt.exceptions import PQCDecryptionError, PQCEncryptionError
 
 logger = logging.getLogger(__name__)
 

@@ -13,9 +13,9 @@ import sys
 import threading
 from pathlib import Path
 
-from syrcrypt.daemon.engine import SyrCryptEngine
-from syrcrypt.daemon.ipc import accept_client, get_ipc_address, get_socket_type, get_token, PORT
-from syrcrypt.daemon.enterprise_agent import EnterpriseAgent, load_enterprise_config
+from broadencrypt.daemon.engine import BroadEncryptEngine
+from broadencrypt.daemon.ipc import accept_client, get_ipc_address, get_socket_type, get_token, PORT
+from broadencrypt.daemon.enterprise_agent import EnterpriseAgent, load_enterprise_config
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +24,7 @@ class PQCServer:
     """Multithreaded local daemon listening for cryptographic requests."""
 
     def __init__(self) -> None:
-        self.engine = SyrCryptEngine()
+        self.engine = BroadEncryptEngine()
         self.address = get_ipc_address()
         self.socket_type = get_socket_type()
         self.token = get_token()
@@ -96,7 +96,7 @@ class PQCServer:
                     pass
         if self._enterprise_agent:
             self._enterprise_agent.stop()
-        logger.info("syrcryptd stopped.")
+        logger.info("broadencryptd stopped.")
 
     def _accept_loop(self) -> None:
         while self.is_running:
@@ -194,7 +194,7 @@ class PQCServer:
                 self._record_audit("rotate", file_path=params.get("input_path"))
             elif method == "list_keys":
                 from pathlib import Path
-                ipc_dir = Path.home() / ".syrcrypt"
+                ipc_dir = Path.home() / ".broadencrypt"
                 keys = []
                 if ipc_dir.exists():
                     for f in ipc_dir.glob("*.key"):
@@ -244,7 +244,7 @@ def run_daemon() -> None:
     except KeyboardInterrupt:
         pass
     except Exception as e:
-        logger.fatal("syrcryptd daemon failure: %s", e)
+        logger.fatal("broadencryptd daemon failure: %s", e)
         sys.exit(1)
     finally:
         server.stop()

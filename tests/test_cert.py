@@ -1,5 +1,5 @@
 """
-Tests for syrcrypt.pki — Post-Quantum Certificate Authority operations.
+Tests for broadencrypt.pki — Post-Quantum Certificate Authority operations.
 """
 
 import base64
@@ -7,9 +7,9 @@ import json
 import pytest
 from datetime import datetime, timedelta
 
-from syrcrypt.crypto.sig import generate_sig_keypair
-from syrcrypt.crypto.kem import generate_keypair
-from syrcrypt.pki import create_certificate, verify_certificate, PQCCertificateError
+from broadencrypt.crypto.sig import generate_sig_keypair
+from broadencrypt.crypto.kem import generate_keypair
+from broadencrypt.pki import create_certificate, verify_certificate, PQCCertificateError
 
 
 class TestPQCCertificates:

@@ -3,7 +3,7 @@ import subprocess
 import sys
 import time
 import pytest
-from syrcrypt.daemon.ipc import connect_client
+from broadencrypt.daemon.ipc import connect_client
 
 @pytest.fixture(scope="session", autouse=True)
 def pqc_daemon():
@@ -21,13 +21,13 @@ def pqc_daemon():
         return
 
     # Spawn background daemon process
-    from syrcrypt.daemon.ipc import get_ipc_dir
+    from broadencrypt.daemon.ipc import get_ipc_dir
     log_path = get_ipc_dir() / "daemon.log"
     log_file = open(log_path, "a", encoding="utf-8")
     if sys.platform == "win32":
         creationflags = 0x00000200 | 0x00000008
         proc = subprocess.Popen(
-            [sys.executable, "-u", "-m", "syrcrypt.daemon.daemon"],
+            [sys.executable, "-u", "-m", "broadencrypt.daemon.daemon"],
             creationflags=creationflags,
             stdout=log_file,
             stderr=log_file,
@@ -35,7 +35,7 @@ def pqc_daemon():
         )
     else:
         proc = subprocess.Popen(
-            [sys.executable, "-u", "-m", "syrcrypt.daemon.daemon"],
+            [sys.executable, "-u", "-m", "broadencrypt.daemon.daemon"],
             start_new_session=True,
             stdout=log_file,
             stderr=log_file,

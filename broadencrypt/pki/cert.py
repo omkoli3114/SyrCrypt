@@ -1,5 +1,5 @@
 """
-SyrCrypt — Post-Quantum PKI and Certificate Authority support.
+BroadEncrypt — Post-Quantum PKI and Certificate Authority support.
 
 Defines the JSON certificate structure verified with ML-DSA-65 signatures.
 """
@@ -11,8 +11,8 @@ import json
 from datetime import datetime, timedelta, timezone
 from typing import Dict
 
-from syrcrypt.crypto.sig import sign, verify
-from syrcrypt.exceptions import PQCError
+from broadencrypt.crypto.sig import sign, verify
+from broadencrypt.exceptions import PQCError
 
 
 class PQCCertificateError(PQCError):

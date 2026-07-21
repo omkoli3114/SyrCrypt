@@ -1,5 +1,5 @@
 """
-SyrCrypt — ML-DSA-65 post-quantum digital signature operations.
+BroadEncrypt — ML-DSA-65 post-quantum digital signature operations.
 
 This module wraps ``oqs.Signature`` and exposes functions to:
 - Generate ML-DSA-65 signature keypairs
@@ -14,7 +14,7 @@ from typing import Tuple
 
 import oqs
 
-from syrcrypt.exceptions import PQCKeyError, PQCDecryptionError
+from broadencrypt.exceptions import PQCKeyError, PQCDecryptionError
 
 logger = logging.getLogger(__name__)
 

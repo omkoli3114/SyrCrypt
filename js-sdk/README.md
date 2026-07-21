@@ -1,8 +1,8 @@
-# SyrCrypt JavaScript SDK (v0.2)
+# BroadEncrypt JavaScript SDK (v0.2)
 
 > **Node.js-first (TypeScript), Browser-compatible architecture.**
 
-SyrCrypt JS is the official JavaScript counterpart to the [SyrCrypt Python SDK](../README.md). It implements the exact same `.pqc` binary container format. 
+BroadEncrypt JS is the official JavaScript counterpart to the [BroadEncrypt Python SDK](../README.md). It implements the exact same `.pqc` binary container format. 
 
 Files encrypted with the Python SDK can be decrypted with the JS SDK, and vice versa.
 
@@ -10,21 +10,21 @@ Files encrypted with the Python SDK can be decrypted with the JS SDK, and vice v
 
 ## Prerequisite
 
-SyrCrypt JS relies on `@noble/post-quantum` for standard ML-KEM-768.
+BroadEncrypt JS relies on `@noble/post-quantum` for standard ML-KEM-768.
 
 ## Installation
 
 Install via npm:
 
 ```bash
-npm install syrcrypt
+npm install broadencrypt
 ```
 
 For developer setup (to build and test locally):
 
 ```bash
-git clone https://github.com/omkoli3114/SyrCrypt.git
-cd SyrCrypt/js-sdk
+git clone https://github.com/omkoli3114/BroadEncrypt.git
+cd BroadEncrypt/js-sdk
 npm install
 npm run build
 ```
@@ -35,7 +35,7 @@ npm run build
 
 ### 1. Initialize Client
 ```javascript
-import { Client } from 'syrcrypt';
+import { Client } from 'broadencrypt';
 
 const client = new Client();
 ```
@@ -76,7 +76,7 @@ await client.decryptFile(
 All errors raised by the SDK inherit from `PQCError` for easy catching:
 
 ```javascript
-import { Client, PQCDecryptionError, PQCFormatError, PQCKeyError } from 'syrcrypt';
+import { Client, PQCDecryptionError, PQCFormatError, PQCKeyError } from 'broadencrypt';
 
 const client = new Client();
 
@@ -109,7 +109,7 @@ try {
 
 ## Compatibility
 
-SyrCrypt utilizes the standardized **ML-KEM-768 (FIPS 203)** and **AES-256-GCM** algorithms. The `.pqc` format matches the Python version byte-for-byte:
+BroadEncrypt utilizes the standardized **ML-KEM-768 (FIPS 203)** and **AES-256-GCM** algorithms. The `.pqc` format matches the Python version byte-for-byte:
 
 * **Header (25 bytes)**: Magic (`PQC\x01`), Version (`1`), Algorithm (`ML-KEM-768` padded to 16 bytes), KEM Ciphertext Length (4 bytes Big-Endian).
 * **KEM Ciphertext**: 1088 bytes.

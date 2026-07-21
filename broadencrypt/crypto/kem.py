@@ -7,8 +7,8 @@ This module wraps ``oqs.KeyEncapsulation`` and exposes three pure functions:
 - :func:`encapsulate`       — encapsulate a shared secret using a public key
 - :func:`decapsulate`       — recover the shared secret using a private key
 
-All three functions raise :class:`~syrcrypt.exceptions.PQCKeyError` or
-:class:`~syrcrypt.exceptions.PQCDecryptionError` on failure rather than
+All three functions raise :class:`~broadencrypt.exceptions.PQCKeyError` or
+:class:`~broadencrypt.exceptions.PQCDecryptionError` on failure rather than
 propagating raw ``oqs`` exceptions.
 """
 
@@ -19,7 +19,7 @@ from typing import Tuple
 
 import oqs
 
-from syrcrypt.exceptions import PQCDecryptionError, PQCKeyError
+from broadencrypt.exceptions import PQCDecryptionError, PQCKeyError
 
 logger = logging.getLogger(__name__)
 

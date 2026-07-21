@@ -1,19 +1,19 @@
 """
-SyrCrypt — Command Line Interface.
+BroadEncrypt — Command Line Interface.
 
-Entry point registered as ``syrcrypt`` in pyproject.toml.
+Entry point registered as ``broadencrypt`` in pyproject.toml.
 
 Commands
 --------
-syrcrypt genkey   Generate a new ML-KEM-768 keypair
-syrcrypt encrypt  Encrypt a file into a .pqc container
-syrcrypt decrypt  Decrypt a .pqc file
+broadencrypt genkey   Generate a new ML-KEM-768 keypair
+broadencrypt encrypt  Encrypt a file into a .pqc container
+broadencrypt decrypt  Decrypt a .pqc file
 
 Usage examples::
 
-    syrcrypt genkey --output-dir ./keys --name alice
-    syrcrypt encrypt secret.txt secret.pqc keys/alice_public.key
-    syrcrypt decrypt secret.pqc recovered.txt keys/alice_private.key
+    broadencrypt genkey --output-dir ./keys --name alice
+    broadencrypt encrypt secret.txt secret.pqc keys/alice_public.key
+    broadencrypt decrypt secret.pqc recovered.txt keys/alice_private.key
 """
 
 from __future__ import annotations
@@ -26,18 +26,18 @@ from typing import Optional
 import typer
 from typing_extensions import Annotated
 
-from syrcrypt import __version__
-from syrcrypt.client import Client
-from syrcrypt.exceptions import PQCError
+from broadencrypt import __version__
+from broadencrypt.client import Client
+from broadencrypt.exceptions import PQCError
 
 # ---------------------------------------------------------------------------
 # App setup
 # ---------------------------------------------------------------------------
 
 app = typer.Typer(
-    name="syrcrypt",
+    name="broadencrypt",
     help=(
-        "SyrCrypt — quantum-safe file encryption.\n\n"
+        "BroadEncrypt — quantum-safe file encryption.\n\n"
         "All cryptography runs locally on your machine using ML-KEM-768 + AES-256-GCM."
     ),
     no_args_is_help=True,
@@ -96,18 +96,18 @@ def genkey(
 ) -> None:
     """Generate a new ML-KEM-768 keypair."""
     _configure_logging(verbose)
-    typer.echo(f"[syrcrypt] Generating ML-KEM-768 keypair …")
+    typer.echo(f"[broadencrypt] Generating ML-KEM-768 keypair …")
 
     client = Client()
     try:
         pub_path, priv_path = client.generate_keys(output_dir=output_dir, name=name)
     except PQCError as exc:
-        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
+        typer.echo(f"[broadencrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
 
-    typer.echo(f"[syrcrypt] [OK] Public key  -> {pub_path}")
-    typer.echo(f"[syrcrypt] [OK] Private key -> {priv_path}")
-    typer.echo("[syrcrypt] Done. Keep your private key safe!")
+    typer.echo(f"[broadencrypt] [OK] Public key  -> {pub_path}")
+    typer.echo(f"[broadencrypt] [OK] Private key -> {priv_path}")
+    typer.echo("[broadencrypt] Done. Keep your private key safe!")
 
 
 @app.command("encrypt")
@@ -132,7 +132,7 @@ def encrypt(
 ) -> None:
     """Encrypt INPUT_FILE into a self-contained .pqc container."""
     _configure_logging(verbose)
-    typer.echo(f"[syrcrypt] Encrypting '{input_file}' …")
+    typer.echo(f"[broadencrypt] Encrypting '{input_file}' …")
 
     client = Client()
     try:
@@ -142,13 +142,13 @@ def encrypt(
             public_key_path=public_key,
         )
     except PQCError as exc:
-        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
+        typer.echo(f"[broadencrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
     except FileNotFoundError as exc:
-        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
+        typer.echo(f"[broadencrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
 
-    typer.echo(f"[syrcrypt] [OK] Encrypted -> {out}")
+    typer.echo(f"[broadencrypt] [OK] Encrypted -> {out}")
 
 
 @app.command("decrypt")
@@ -177,7 +177,7 @@ def decrypt(
 ) -> None:
     """Decrypt a .pqc file using a private key."""
     _configure_logging(verbose)
-    typer.echo(f"[syrcrypt] Decrypting '{input_file}' …")
+    typer.echo(f"[broadencrypt] Decrypting '{input_file}' …")
 
     client = Client()
     try:
@@ -187,13 +187,13 @@ def decrypt(
             private_key_path=private_key,
         )
     except PQCError as exc:
-        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
+        typer.echo(f"[broadencrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
     except FileNotFoundError as exc:
-        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
+        typer.echo(f"[broadencrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
 
-    typer.echo(f"[syrcrypt] [OK] Decrypted -> {out}")
+    typer.echo(f"[broadencrypt] [OK] Decrypted -> {out}")
 
 
 @app.command("rotate")
@@ -230,7 +230,7 @@ def rotate(
 ) -> None:
     """Rotate the recipient key of a Version 3 .pqc file."""
     _configure_logging(verbose)
-    typer.echo(f"[syrcrypt] Rotating key for '{input_file}' …")
+    typer.echo(f"[broadencrypt] Rotating key for '{input_file}' …")
 
     client = Client()
     try:
@@ -241,13 +241,13 @@ def rotate(
             new_public_key_path=new_public_key,
         )
     except PQCError as exc:
-        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
+        typer.echo(f"[broadencrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
     except FileNotFoundError as exc:
-        typer.echo(f"[syrcrypt] ERROR: {exc}", err=True)
+        typer.echo(f"[broadencrypt] ERROR: {exc}", err=True)
         raise typer.Exit(code=1)
 
-    typer.echo(f"[syrcrypt] [OK] Rotated -> {out}")
+    typer.echo(f"[broadencrypt] [OK] Rotated -> {out}")
 
 
 # ---------------------------------------------------------------------------
@@ -258,9 +258,9 @@ def rotate(
 def start(
     verbose: bool = _verbose_option,
 ) -> None:
-    """Start the background SyrCrypt daemon (pqcd)."""
+    """Start the background BroadEncrypt daemon (pqcd)."""
     _configure_logging(verbose)
-    from syrcrypt.daemon.ipc import connect_client
+    from broadencrypt.daemon.ipc import connect_client
     import subprocess
     import time
     
@@ -268,16 +268,16 @@ def start(
     try:
         conn = connect_client()
         conn.close()
-        typer.echo("[syrcrypt] Daemon (syrcryptd) is already running.")
+        typer.echo("[broadencrypt] Daemon (broadencryptd) is already running.")
         return
     except Exception:
         pass
         
-    typer.echo("[syrcrypt] Starting background daemon (syrcryptd) …")
+    typer.echo("[broadencrypt] Starting background daemon (broadencryptd) …")
     
     # Spawn background daemon process
     import sys
-    from syrcrypt.daemon.ipc import get_ipc_dir
+    from broadencrypt.daemon.ipc import get_ipc_dir
     try:
         log_path = get_ipc_dir() / "daemon.log"
         log_file = open(log_path, "a", encoding="utf-8")
@@ -287,7 +287,7 @@ def start(
             # DETACHED_PROCESS = 8
             creationflags = 0x00000200 | 0x00000008
             subprocess.Popen(
-                [sys.executable, "-u", "-m", "syrcrypt.daemon.daemon"],
+                [sys.executable, "-u", "-m", "broadencrypt.daemon.daemon"],
                 creationflags=creationflags,
                 stdout=log_file,
                 stderr=log_file,
@@ -295,7 +295,7 @@ def start(
             )
         else:
             subprocess.Popen(
-                [sys.executable, "-u", "-m", "syrcrypt.daemon.daemon"],
+                [sys.executable, "-u", "-m", "broadencrypt.daemon.daemon"],
                 start_new_session=True,
                 stdout=log_file,
                 stderr=log_file,
@@ -308,14 +308,14 @@ def start(
             try:
                 conn = connect_client()
                 conn.close()
-                typer.echo("[syrcrypt] [OK] Daemon started successfully.")
+                typer.echo("[broadencrypt] [OK] Daemon started successfully.")
                 return
             except Exception:
                 pass
-        typer.echo("[syrcrypt] ERROR: Daemon process was spawned, but did not respond to socket handshake.", err=True)
+        typer.echo("[broadencrypt] ERROR: Daemon process was spawned, but did not respond to socket handshake.", err=True)
         raise typer.Exit(code=1)
     except Exception as e:
-        typer.echo(f"[syrcrypt] ERROR: Failed to spawn daemon process: {e}", err=True)
+        typer.echo(f"[broadencrypt] ERROR: Failed to spawn daemon process: {e}", err=True)
         raise typer.Exit(code=1)
 
 
@@ -323,18 +323,18 @@ def start(
 def stop(
     verbose: bool = _verbose_option,
 ) -> None:
-    """Stop the running background SyrCrypt daemon (pqcd)."""
+    """Stop the running background BroadEncrypt daemon (pqcd)."""
     _configure_logging(verbose)
-    from syrcrypt.daemon.ipc import connect_client
+    from broadencrypt.daemon.ipc import connect_client
     import json
     
     try:
         conn = connect_client()
     except Exception:
-        typer.echo("[syrcrypt] Daemon (syrcryptd) is not running.")
+        typer.echo("[broadencrypt] Daemon (broadencryptd) is not running.")
         return
         
-    typer.echo("[syrcrypt] Stopping daemon …")
+    typer.echo("[broadencrypt] Stopping daemon …")
     try:
         req = {
             "jsonrpc": "2.0",
@@ -346,9 +346,9 @@ def stop(
         # Read shutdown ack
         resp = conn.recv(1024).decode("utf-8").strip()
         conn.close()
-        typer.echo("[syrcrypt] [OK] Daemon stopped.")
+        typer.echo("[broadencrypt] [OK] Daemon stopped.")
     except Exception as e:
-        typer.echo(f"[syrcrypt] ERROR: Failed to stop daemon: {e}", err=True)
+        typer.echo(f"[broadencrypt] ERROR: Failed to stop daemon: {e}", err=True)
         raise typer.Exit(code=1)
 
 
@@ -356,17 +356,17 @@ def stop(
 def status(
     verbose: bool = _verbose_option,
 ) -> None:
-    """Check the status of the background SyrCrypt daemon (pqcd)."""
+    """Check the status of the background BroadEncrypt daemon (pqcd)."""
     _configure_logging(verbose)
-    from syrcrypt.daemon.ipc import connect_client, get_ipc_address
+    from broadencrypt.daemon.ipc import connect_client, get_ipc_address
     
     address = get_ipc_address()
     try:
         conn = connect_client()
         conn.close()
-        typer.echo(f"[syrcrypt] Daemon (syrcryptd) is RUNNING. (IPC: {address})")
+        typer.echo(f"[broadencrypt] Daemon (broadencryptd) is RUNNING. (IPC: {address})")
     except Exception:
-        typer.echo(f"[syrcrypt] Daemon (syrcryptd) is NOT running. (IPC: {address})")
+        typer.echo(f"[broadencrypt] Daemon (broadencryptd) is NOT running. (IPC: {address})")
         raise typer.Exit(code=1)
 
 
@@ -381,7 +381,7 @@ def register(
         typer.Option(
             "--server",
             "-s",
-            help="Enterprise server URL (e.g. https://corp.syrcrypt.com).",
+            help="Enterprise server URL (e.g. https://corp.broadencrypt.com).",
         ),
     ],
     org_token: Annotated[
@@ -389,7 +389,7 @@ def register(
         typer.Option(
             "--org-token",
             "-t",
-            help="Organisation token provided by your SyrCrypt admin.",
+            help="Organisation token provided by your BroadEncrypt admin.",
         ),
     ],
     device_name: Annotated[
@@ -402,7 +402,7 @@ def register(
     ] = None,
     verbose: bool = _verbose_option,
 ) -> None:
-    """Register this device with a SyrCrypt Enterprise Management Server."""
+    """Register this device with a BroadEncrypt Enterprise Management Server."""
     import json
     import socket as _socket
     import urllib.request
@@ -413,7 +413,7 @@ def register(
     hostname = device_name or _socket.gethostname()
     server = server.rstrip("/")
 
-    typer.echo(f"[syrcrypt] Registering device '{hostname}' with {server} …")
+    typer.echo(f"[broadencrypt] Registering device '{hostname}' with {server} …")
 
     payload = json.dumps({
         "org_token": org_token,
@@ -430,20 +430,20 @@ def register(
         with urllib.request.urlopen(req, timeout=15) as resp:
             body = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        typer.echo(f"[syrcrypt] ERROR: Server returned HTTP {exc.code}: {exc.reason}", err=True)
+        typer.echo(f"[broadencrypt] ERROR: Server returned HTTP {exc.code}: {exc.reason}", err=True)
         raise typer.Exit(code=1)
     except Exception as exc:
-        typer.echo(f"[syrcrypt] ERROR: Could not reach enterprise server: {exc}", err=True)
+        typer.echo(f"[broadencrypt] ERROR: Could not reach enterprise server: {exc}", err=True)
         raise typer.Exit(code=1)
 
     device_token = body.get("device_token")
     device_id = body.get("device_id")
     if not device_token:
-        typer.echo("[syrcrypt] ERROR: Server response missing device_token.", err=True)
+        typer.echo("[broadencrypt] ERROR: Server response missing device_token.", err=True)
         raise typer.Exit(code=1)
 
-    # Write enterprise config to ~/.syrcrypt/enterprise.json
-    from syrcrypt.daemon.ipc import get_ipc_dir
+    # Write enterprise config to ~/.broadencrypt/enterprise.json
+    from broadencrypt.daemon.ipc import get_ipc_dir
     cfg_path = get_ipc_dir() / "enterprise.json"
     cfg = {
         "server_url": server,
@@ -453,9 +453,9 @@ def register(
         "hostname": hostname,
     }
     cfg_path.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
-    typer.echo(f"[syrcrypt] [OK] Device registered! ID: {device_id}")
-    typer.echo(f"[syrcrypt] Enterprise config saved to {cfg_path}")
-    typer.echo("[syrcrypt] Restart the daemon to activate enterprise reporting: syrcrypt stop && syrcrypt start")
+    typer.echo(f"[broadencrypt] [OK] Device registered! ID: {device_id}")
+    typer.echo(f"[broadencrypt] Enterprise config saved to {cfg_path}")
+    typer.echo("[broadencrypt] Restart the daemon to activate enterprise reporting: broadencrypt stop && broadencrypt start")
 
 
 # ---------------------------------------------------------------------------
@@ -465,7 +465,7 @@ def register(
 
 def _version_callback(value: bool) -> None:
     if value:
-        typer.echo(f"syrcrypt version {__version__}")
+        typer.echo(f"broadencrypt version {__version__}")
         raise typer.Exit()
 
 
@@ -481,7 +481,7 @@ def main(
         ),
     ] = None,
 ) -> None:
-    """SyrCrypt CLI — quantum-safe local file encryption."""
+    """BroadEncrypt CLI — quantum-safe local file encryption."""
 
 
 if __name__ == "__main__":

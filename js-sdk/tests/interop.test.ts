@@ -11,12 +11,12 @@ try {
   pythonCmdPrefix = ['pqc'];
 } catch (_err) {
   try {
-    execSync('python -m syrcrypt.cli.main --version', { stdio: 'ignore' });
-    pythonCmdPrefix = ['python', '-m', 'syrcrypt.cli.main'];
+    execSync('python -m broadencrypt.cli.main --version', { stdio: 'ignore' });
+    pythonCmdPrefix = ['python', '-m', 'broadencrypt.cli.main'];
   } catch (_err2) {
     try {
-      execSync('python3 -m syrcrypt.cli.main --version', { stdio: 'ignore' });
-      pythonCmdPrefix = ['python3', '-m', 'syrcrypt.cli.main'];
+      execSync('python3 -m broadencrypt.cli.main --version', { stdio: 'ignore' });
+      pythonCmdPrefix = ['python3', '-m', 'broadencrypt.cli.main'];
     } catch (_err3) {
       // not available
     }
@@ -38,7 +38,7 @@ describeInterop('Cross-Language Interoperability (JS <-> Python)', () => {
   );
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'syrcrypt-js-interop-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'broadencrypt-js-interop-'));
     client = new Client();
   });
 

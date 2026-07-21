@@ -42,7 +42,7 @@ import struct
 from dataclasses import dataclass
 from typing import ClassVar
 
-from syrcrypt.exceptions import PQCFormatError
+from broadencrypt.exceptions import PQCFormatError
 
 logger = logging.getLogger(__name__)
 

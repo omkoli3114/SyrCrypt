@@ -1,12 +1,12 @@
 """
-Tests for syrcrypt.keys.sealing — OS-native key sealing and unsealing.
+Tests for broadencrypt.keys.sealing — OS-native key sealing and unsealing.
 """
 
 import pytest
 
-from syrcrypt.exceptions import PQCKeyError
-from syrcrypt.keys.manager import KeyManager
-from syrcrypt.crypto.kem import generate_keypair, PRIVATE_KEY_SIZE
+from broadencrypt.exceptions import PQCKeyError
+from broadencrypt.keys.manager import KeyManager
+from broadencrypt.crypto.kem import generate_keypair, PRIVATE_KEY_SIZE
 
 
 class TestKeySealing:

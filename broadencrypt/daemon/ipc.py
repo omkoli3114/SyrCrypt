@@ -15,7 +15,7 @@ import socket
 import sys
 from pathlib import Path
 
-from syrcrypt.exceptions import PQCError
+from broadencrypt.exceptions import PQCError
 
 logger = logging.getLogger(__name__)
 
@@ -28,14 +28,14 @@ class PQCDaemonError(PQCError):
 
 
 def get_ipc_dir() -> Path:
-    """Get the local ~/.syrcrypt configuration directory, creating it securely."""
-    ipc_dir = Path.home() / ".syrcrypt"
+    """Get the local ~/.broadencrypt configuration directory, creating it securely."""
+    ipc_dir = Path.home() / ".broadencrypt"
     try:
         ipc_dir.mkdir(parents=True, exist_ok=True)
         if os.name == "posix":
             ipc_dir.chmod(0o700)
     except Exception as e:
-        logger.warning("Failed to create secure ~/.syrcrypt directory: %s", e)
+        logger.warning("Failed to create secure ~/.broadencrypt directory: %s", e)
     return ipc_dir
 
 
@@ -67,7 +67,7 @@ def get_ipc_address() -> str | tuple[str, int]:
         return ("127.0.0.1", PORT)
     else:
         ipc_dir = get_ipc_dir()
-        return str(ipc_dir / "syrcrypt.sock")
+        return str(ipc_dir / "broadencrypt.sock")
 
 
 def get_socket_type() -> int:
@@ -90,7 +90,7 @@ def connect_client() -> socket.socket:
     except Exception as e:
         client.close()
         raise PQCDaemonError(
-            f"Could not connect to SyrCrypt daemon (pqcd). "
+            f"Could not connect to BroadEncrypt daemon (pqcd). "
             f"Is it running? (Error: {e})"
         ) from e
 

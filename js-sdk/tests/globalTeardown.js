@@ -4,14 +4,14 @@ import path from 'node:path';
 import os from 'node:os';
 
 function getIpcDir() {
-  return path.join(os.homedir(), '.syrcrypt');
+  return path.join(os.homedir(), '.broadencrypt');
 }
 
 function getIpcAddress() {
   if (process.platform === 'win32') {
     return { port: 27937, host: '127.0.0.1' };
   } else {
-    return path.join(getIpcDir(), 'syrcrypt.sock');
+    return path.join(getIpcDir(), 'broadencrypt.sock');
   }
 }
 

@@ -3,12 +3,12 @@ requires = ["setuptools>=42", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "syrcrypt"
+name = "broadencrypt"
 version = "0.1.0"
 description = "A production-quality local Post-Quantum Cryptography SDK for developers"
 readme = "README.md"
 license = { file = "LICENSE" }
-authors = [{ name = "SyrCrypt Contributors" }]
+authors = [{ name = "BroadEncrypt Contributors" }]
 keywords = ["post-quantum", "cryptography", "ML-KEM", "AES-GCM", "encryption", "security"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -37,22 +37,22 @@ dev = [
 ]
 
 [project.scripts]
-syrcrypt = "syrcrypt.cli.main:app"
+broadencrypt = "broadencrypt.cli.main:app"
 
 [project.urls]
-Homepage = "https://github.com/pqc-secure/pqc-secure"
-Repository = "https://github.com/pqc-secure/pqc-secure"
-Issues = "https://github.com/pqc-secure/pqc-secure/issues"
-Documentation = "https://github.com/pqc-secure/pqc-secure/tree/main/docs"
+Homepage = "https://github.com/omkoli3114/BroadEncrypt"
+Repository = "https://github.com/omkoli3114/BroadEncrypt"
+Issues = "https://github.com/omkoli3114/BroadEncrypt/issues"
+Documentation = "https://github.com/omkoli3114/BroadEncrypt/tree/main/docs"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["syrcrypt*"]
+include = ["broadencrypt*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-v --tb=short"
 
 [tool.coverage.run]
-source = ["syrcrypt"]
+source = ["broadencrypt"]
 omit = ["tests/*"]

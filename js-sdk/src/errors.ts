@@ -1,5 +1,5 @@
 /**
- * Base error class for all SyrCrypt SDK errors.
+ * Base error class for all BroadEncrypt SDK errors.
  */
 export class PQCError extends Error {
   constructor(message: string) {

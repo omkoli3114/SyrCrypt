@@ -4,12 +4,12 @@ import os from 'node:os';
 import { Client } from '../src/client.js';
 import { PQCDecryptionError } from '../src/errors.js';
 
-describe('SyrCrypt JS SDK Streaming (v0.4)', () => {
+describe('BroadEncrypt JS SDK Streaming (v0.4)', () => {
   let tmpDir: string;
   let clientStream: Client;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'syrcrypt-js-stream-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'broadencrypt-js-stream-test-'));
     // Tiny streamThreshold (50 bytes) so files > 50 bytes trigger streaming
     clientStream = new Client({ streamThreshold: 50 });
   });

@@ -4,12 +4,12 @@ import os from 'node:os';
 import { Client } from '../src/client.js';
 import { PQCDecryptionError, PQCFormatError } from '../src/errors.js';
 
-describe('SyrCrypt JS SDK Key Rotation (v0.5)', () => {
+describe('BroadEncrypt JS SDK Key Rotation (v0.5)', () => {
   let tmpDir: string;
   let client: Client;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'syrcrypt-js-rotate-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'broadencrypt-js-rotate-test-'));
     client = new Client({ streamThreshold: 100 });
   });
 

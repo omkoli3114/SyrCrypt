@@ -1,5 +1,5 @@
 """
-SyrCrypt — Enterprise Agent.
+BroadEncrypt — Enterprise Agent.
 
 Runs as a background thread inside the daemon when enterprise.json is present.
 
@@ -7,7 +7,7 @@ Responsibilities:
   - Heartbeat loop: POST /api/v1/devices/{id}/heartbeat every 5 minutes.
   - Audit flush loop: Ship buffered audit events every 60 seconds.
   - Policy sync loop: GET /api/v1/policies/sync every 2 minutes,
-    write result to ~/.syrcrypt/policy.json.
+    write result to ~/.broadencrypt/policy.json.
 """
 
 from __future__ import annotations
@@ -55,9 +55,9 @@ class EnterpriseAgent:
         """Spawn background threads for all three loops."""
         logger.info("[enterprise] Agent starting for device %s → %s", self.device_id, self.server_url)
         for target, name in [
-            (self._heartbeat_loop, "syrcrypt-hb"),
-            (self._audit_flush_loop, "syrcrypt-audit"),
-            (self._policy_sync_loop, "syrcrypt-policy"),
+            (self._heartbeat_loop, "broadencrypt-hb"),
+            (self._audit_flush_loop, "broadencrypt-audit"),
+            (self._policy_sync_loop, "broadencrypt-policy"),
         ]:
             t = threading.Thread(target=target, name=name, daemon=True)
             t.start()
@@ -183,8 +183,8 @@ class EnterpriseAgent:
         if result is None:
             return
 
-        # Persist policies to ~/.syrcrypt/policy.json
-        from syrcrypt.daemon.ipc import get_ipc_dir
+        # Persist policies to ~/.broadencrypt/policy.json
+        from broadencrypt.daemon.ipc import get_ipc_dir
         policy_path = get_ipc_dir() / "policy.json"
         try:
             policy_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
@@ -210,7 +210,7 @@ class EnterpriseAgent:
             return
 
         interval_days = int(rotate_policy.get("config", {}).get("interval_days", 30))
-        from syrcrypt.daemon.ipc import get_ipc_dir
+        from broadencrypt.daemon.ipc import get_ipc_dir
         cert_path = get_ipc_dir() / "device.cert"
         
         should_rotate = False
@@ -229,8 +229,8 @@ class EnterpriseAgent:
         logger.info("[enterprise] Key rotation interval reached. Initiating rotation...")
         
         import base64
-        from syrcrypt.crypto.kem import generate_keypair
-        from syrcrypt.keys.manager import KeyManager
+        from broadencrypt.crypto.kem import generate_keypair
+        from broadencrypt.keys.manager import KeyManager
 
         # 1. Generate new KEM keypair
         pub, priv = generate_keypair()
@@ -271,12 +271,12 @@ class EnterpriseAgent:
 
 def load_enterprise_config() -> dict | None:
     """
-    Load enterprise config from ~/.syrcrypt/enterprise.json.
+    Load enterprise config from ~/.broadencrypt/enterprise.json.
 
     Returns the parsed config dict, or None if the file does not exist
     (preserving the offline-first guarantee for non-enterprise users).
     """
-    from syrcrypt.daemon.ipc import get_ipc_dir
+    from broadencrypt.daemon.ipc import get_ipc_dir
     cfg_path = get_ipc_dir() / "enterprise.json"
     if not cfg_path.exists():
         return None

@@ -1,5 +1,5 @@
 """
-Tests for syrcrypt.formats.pqc_file — .pqc binary format serialization.
+Tests for broadencrypt.formats.pqc_file — .pqc binary format serialization.
 Includes security regression tests for SEC-03 and SEC-06.
 """
 
@@ -8,7 +8,7 @@ import struct
 
 import pytest
 
-from syrcrypt.formats.pqc_file import (
+from broadencrypt.formats.pqc_file import (
     ALGORITHM_FIELD_SIZE,
     MAX_KEM_CT_SIZE,
     FORMAT_VERSION,
@@ -19,7 +19,7 @@ from syrcrypt.formats.pqc_file import (
     deserialize,
     serialize,
 )
-from syrcrypt.exceptions import PQCFormatError
+from broadencrypt.exceptions import PQCFormatError
 
 
 def _make_blob(
@@ -151,8 +151,8 @@ class TestSecurityRegressions:
     def test_sec07_path_traversal_name_raises(self):
         """SEC-07: Key name with path separators must be rejected."""
         import tempfile
-        from syrcrypt.keys.manager import KeyManager
-        from syrcrypt.exceptions import PQCKeyError
+        from broadencrypt.keys.manager import KeyManager
+        from broadencrypt.exceptions import PQCKeyError
         with tempfile.TemporaryDirectory() as tmp:
             manager = KeyManager(output_dir=tmp)
             with pytest.raises(PQCKeyError, match="invalid characters"):
@@ -161,8 +161,8 @@ class TestSecurityRegressions:
     def test_sec07_slash_in_name_raises(self):
         """SEC-07: Slash in key name must also be rejected."""
         import tempfile
-        from syrcrypt.keys.manager import KeyManager
-        from syrcrypt.exceptions import PQCKeyError
+        from broadencrypt.keys.manager import KeyManager
+        from broadencrypt.exceptions import PQCKeyError
         with tempfile.TemporaryDirectory() as tmp:
             manager = KeyManager(output_dir=tmp)
             with pytest.raises(PQCKeyError, match="invalid characters"):

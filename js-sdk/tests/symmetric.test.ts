@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 
 describe('AES-256-GCM Symmetric Operations', () => {
   const key = crypto.randomBytes(AES_KEY_SIZE);
-  const plaintext = Buffer.from('SyrCrypt JS SDK Symmetric Testing Plaintext');
+  const plaintext = Buffer.from('BroadEncrypt JS SDK Symmetric Testing Plaintext');
 
   test('aesGcmEncrypt and aesGcmDecrypt round-trip', () => {
     const { nonce, ciphertext } = aesGcmEncrypt(key, plaintext);

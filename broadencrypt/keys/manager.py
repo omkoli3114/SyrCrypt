@@ -18,8 +18,8 @@ import re
 import stat
 from pathlib import Path
 
-from syrcrypt.exceptions import PQCKeyError
-from syrcrypt.keys.sealing import seal_key, unseal_key
+from broadencrypt.exceptions import PQCKeyError
+from broadencrypt.keys.sealing import seal_key, unseal_key
 
 logger = logging.getLogger(__name__)
 

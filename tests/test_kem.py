@@ -1,10 +1,10 @@
 """
-Tests for syrcrypt.crypto.kem — ML-KEM-768 operations.
+Tests for broadencrypt.crypto.kem — ML-KEM-768 operations.
 """
 
 import pytest
 
-from syrcrypt.crypto.kem import (
+from broadencrypt.crypto.kem import (
     KEM_ALGORITHM,
     KEM_CIPHERTEXT_SIZE,
     PRIVATE_KEY_SIZE,
@@ -14,7 +14,7 @@ from syrcrypt.crypto.kem import (
     encapsulate,
     generate_keypair,
 )
-from syrcrypt.exceptions import PQCDecryptionError, PQCKeyError
+from broadencrypt.exceptions import PQCDecryptionError, PQCKeyError
 
 
 class TestGenerateKeypair:

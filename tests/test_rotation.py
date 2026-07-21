@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from syrcrypt import Client, PQCDecryptionError, PQCFormatError
+from broadencrypt import Client, PQCDecryptionError, PQCFormatError
 
 
 @pytest.fixture()
@@ -145,6 +145,7 @@ def test_rotation_replaces_only_header_not_payload_data(tmp_path: Path, client: 
 
 def test_cli_rotation(tmp_path: Path, keypairs: dict[str, tuple[Path, Path]]):
     """Test rotation via CLI execution."""
+    import sys
     pub_a, priv_a = keypairs["alice"]
     pub_b, priv_b = keypairs["bob"]
     
@@ -153,11 +154,12 @@ def test_cli_rotation(tmp_path: Path, keypairs: dict[str, tuple[Path, Path]]):
     in_file.write_bytes(plaintext)
     
     enc_file = tmp_path / "cli_alice.pqc"
-    subprocess.run(["syrcrypt", "encrypt", str(in_file), str(enc_file), str(pub_a)], check=True)
+    subprocess.run([sys.executable, "-m", "broadencrypt.cli.main", "encrypt", str(in_file), str(enc_file), str(pub_a)], check=True)
     
     rotated_file = tmp_path / "cli_bob.pqc"
-    subprocess.run(["syrcrypt", "rotate", str(enc_file), str(rotated_file), str(priv_a), str(pub_b)], check=True)
+    subprocess.run([sys.executable, "-m", "broadencrypt.cli.main", "rotate", str(enc_file), str(rotated_file), str(priv_a), str(pub_b)], check=True)
     
     dec_file = tmp_path / "cli_recovered.txt"
-    subprocess.run(["syrcrypt", "decrypt", str(rotated_file), str(dec_file), str(priv_b)], check=True)
+    subprocess.run([sys.executable, "-m", "broadencrypt.cli.main", "decrypt", str(rotated_file), str(dec_file), str(priv_b)], check=True)
     assert dec_file.read_bytes() == plaintext
+

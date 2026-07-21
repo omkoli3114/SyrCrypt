@@ -1,8 +1,8 @@
 """
-PQC Secure — High-level developer API (Client Proxy).
+BroadEncrypt — High-level developer API (Client Proxy).
 
 This module exposes :class:`Client`, the primary entry point for the SDK.
-All cryptographic operations are routed to the background pqcd daemon.
+All cryptographic operations are routed to the background broadencryptd daemon.
 """
 
 from __future__ import annotations
@@ -11,8 +11,8 @@ import json
 import logging
 from pathlib import Path
 
-from syrcrypt.exceptions import PQCError
-from syrcrypt.daemon.ipc import connect_client, PQCDaemonError
+from broadencrypt.exceptions import PQCError
+from broadencrypt.daemon.ipc import connect_client, PQCDaemonError
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +41,7 @@ def _send_request(method: str, params: dict) -> any:
             exc_type = err.get("type")
             msg = err.get("message")
             
-            import syrcrypt.exceptions as pqc_exc
+            import broadencrypt.exceptions as pqc_exc
             if exc_type == "FileNotFoundError":
                 raise FileNotFoundError(msg)
             elif exc_type == "PermissionError":
@@ -59,9 +59,9 @@ def _send_request(method: str, params: dict) -> any:
 
 class Client:
     """
-    PQC Secure SDK client.
+    BroadEncrypt SDK client.
 
-    Acts as an IPC proxy requesting operations from the background pqcd daemon.
+    Acts as an IPC proxy requesting operations from the background broadencryptd daemon.
     """
 
     def __init__(self, key_name: str = "key", **kwargs) -> None:

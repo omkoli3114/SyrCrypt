@@ -1,16 +1,16 @@
 """
-Tests for syrcrypt.crypto.sig — ML-DSA-65 signature operations.
+Tests for broadencrypt.crypto.sig — ML-DSA-65 signature operations.
 """
 
 import pytest
 
-from syrcrypt.crypto.sig import (
+from broadencrypt.crypto.sig import (
     SIG_ALGORITHM,
     generate_sig_keypair,
     sign,
     verify,
 )
-from syrcrypt.exceptions import PQCKeyError
+from broadencrypt.exceptions import PQCKeyError
 
 
 class TestMLDSASignatures:

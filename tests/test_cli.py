@@ -12,8 +12,8 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from syrcrypt import __version__
-from syrcrypt.cli.main import app
+from broadencrypt import __version__
+from broadencrypt.cli.main import app
 
 runner = CliRunner()
 
@@ -63,7 +63,7 @@ class TestEncrypt:
     @pytest.fixture()
     def keys_and_input(self, tmp_path: Path):
         """Return (pub_path, priv_path, input_path) for a fresh keypair."""
-        from syrcrypt import Client
+        from broadencrypt import Client
 
         client = Client()
         pub, priv = client.generate_keys(tmp_path / "keys", name="cli_test")
@@ -102,7 +102,7 @@ class TestDecrypt:
     @pytest.fixture()
     def encrypted_setup(self, tmp_path: Path):
         """Return (priv_path, encrypted_path, original_bytes)."""
-        from syrcrypt import Client
+        from broadencrypt import Client
 
         client = Client()
         pub, priv = client.generate_keys(tmp_path / "keys", name="cli_test")

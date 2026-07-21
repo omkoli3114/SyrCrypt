@@ -1,5 +1,5 @@
 """
-SyrCrypt — Hardware Key Sealing layer using OS-Native Keychains.
+BroadEncrypt — Hardware Key Sealing layer using OS-Native Keychains.
 
 Encrypts private keys on disk using a random 256-bit AES-GCM master key
 that is stored securely inside the host OS Keychain/Credential Store.
@@ -13,11 +13,11 @@ import logging
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 import keyring
 
-from syrcrypt.exceptions import PQCKeyError
+from broadencrypt.exceptions import PQCKeyError
 
 logger = logging.getLogger(__name__)
 
-SERVICE_NAME = "SyrCrypt"
+SERVICE_NAME = "BroadEncrypt"
 
 
 def _zero_bytes(b: bytearray) -> None:

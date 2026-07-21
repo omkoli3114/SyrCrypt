@@ -9,14 +9,14 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 function getIpcDir() {
-  return path.join(os.homedir(), '.syrcrypt');
+  return path.join(os.homedir(), '.broadencrypt');
 }
 
 function getIpcAddress() {
   if (process.platform === 'win32') {
     return { port: 27937, host: '127.0.0.1' };
   } else {
-    return path.join(getIpcDir(), 'syrcrypt.sock');
+    return path.join(getIpcDir(), 'broadencrypt.sock');
   }
 }
 
@@ -42,11 +42,11 @@ export default async function () {
   const pythonPath = process.platform === 'win32' ? 'python' : 'python3';
   const daemonPath = path.resolve(__dirname, '../../');
 
-  // Ensure ~/.syrcrypt directory exists
+  // Ensure ~/.broadencrypt directory exists
   fs.mkdirSync(getIpcDir(), { recursive: true });
   const logFile = fs.openSync(path.join(getIpcDir(), 'daemon.log'), 'a');
   
-  const proc = spawn(pythonPath, ['-u', '-m', 'syrcrypt.daemon.daemon'], {
+  const proc = spawn(pythonPath, ['-u', '-m', 'broadencrypt.daemon.daemon'], {
     cwd: daemonPath,
     stdio: ['ignore', logFile, logFile],
     detached: true,

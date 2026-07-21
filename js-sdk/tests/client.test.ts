@@ -5,12 +5,12 @@ import { Client } from '../src/client.js';
 import { PQCKeyError, PQCDecryptionError, PQCFormatError, PQCEncryptionError } from '../src/errors.js';
 import crypto from 'node:crypto';
 
-describe('SyrCrypt Client End-to-End integration', () => {
+describe('BroadEncrypt Client End-to-End integration', () => {
   let tmpDir: string;
   let client: Client;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'syrcrypt-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'broadencrypt-test-'));
     client = new Client();
   });
 

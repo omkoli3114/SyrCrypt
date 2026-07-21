@@ -1,5 +1,5 @@
 """
-SyrCrypt — Post-Quantum Security Runtime Engine.
+BroadEncrypt — Post-Quantum Security Runtime Engine.
 
 This module contains the actual cryptographic, key generation, and file
 operation implementations. It runs inside the background pqcd daemon.
@@ -14,11 +14,11 @@ import struct
 import tempfile
 from pathlib import Path
 
-from syrcrypt.crypto.kem import decapsulate, encapsulate, generate_keypair
-from syrcrypt.crypto.symmetric import aes_gcm_decrypt, aes_gcm_encrypt, hkdf_derive
-from syrcrypt.exceptions import PQCDecryptionError, PQCEncryptionError, PQCFormatError
-from syrcrypt.formats.pqc_file import serialize_header, parse_header
-from syrcrypt.keys.manager import KeyManager
+from broadencrypt.crypto.kem import decapsulate, encapsulate, generate_keypair
+from broadencrypt.crypto.symmetric import aes_gcm_decrypt, aes_gcm_encrypt, hkdf_derive
+from broadencrypt.exceptions import PQCDecryptionError, PQCEncryptionError, PQCFormatError
+from broadencrypt.formats.pqc_file import serialize_header, parse_header
+from broadencrypt.keys.manager import KeyManager
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ def _zero_bytes(data: bytes) -> None:
         pass
 
 
-class SyrCryptEngine:
+class BroadEncryptEngine:
     """Core cryptographic engine performing ML-KEM and AES-GCM operations."""
 
     def __init__(
@@ -103,7 +103,7 @@ class SyrCryptEngine:
         kek = hkdf_derive(
             ikm=shared_secret,
             salt=base_nonce,
-            info=b"SyrCrypt KEK Derivation",
+            info=b"BroadEncrypt KEK Derivation",
             length=32,
         )
 
@@ -112,7 +112,7 @@ class SyrCryptEngine:
                 key=kek,
                 plaintext=dek,
                 nonce=base_nonce,
-                associated_data=b"SyrCrypt DEK Envelope",
+                associated_data=b"BroadEncrypt DEK Envelope",
             )
 
             output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -221,14 +221,14 @@ class SyrCryptEngine:
                 kek = hkdf_derive(
                     ikm=shared_secret,
                     salt=nonce,
-                    info=b"SyrCrypt KEK Derivation",
+                    info=b"BroadEncrypt KEK Derivation",
                     length=32,
                 )
                 sym_key = aes_gcm_decrypt(
                     key=kek,
                     nonce=nonce,
                     ciphertext=encrypted_dek,
-                    associated_data=b"SyrCrypt DEK Envelope",
+                    associated_data=b"BroadEncrypt DEK Envelope",
                 )
             else:
                 raise PQCFormatError(f"Unsupported format version {version}")
@@ -344,14 +344,14 @@ class SyrCryptEngine:
             old_kek = hkdf_derive(
                 ikm=old_shared_secret,
                 salt=nonce,
-                info=b"SyrCrypt KEK Derivation",
+                info=b"BroadEncrypt KEK Derivation",
                 length=32,
             )
             dek = aes_gcm_decrypt(
                 key=old_kek,
                 nonce=nonce,
                 ciphertext=encrypted_dek,
-                associated_data=b"SyrCrypt DEK Envelope",
+                associated_data=b"BroadEncrypt DEK Envelope",
             )
 
             new_kem_ciphertext, new_shared_secret = encapsulate(new_public_key)
@@ -359,14 +359,14 @@ class SyrCryptEngine:
             new_kek = hkdf_derive(
                 ikm=new_shared_secret,
                 salt=nonce,
-                info=b"SyrCrypt KEK Derivation",
+                info=b"BroadEncrypt KEK Derivation",
                 length=32,
             )
             _, new_encrypted_dek = aes_gcm_encrypt(
                 key=new_kek,
                 plaintext=dek,
                 nonce=nonce,
-                associated_data=b"SyrCrypt DEK Envelope",
+                associated_data=b"BroadEncrypt DEK Envelope",
             )
 
             new_header = serialize_header(
