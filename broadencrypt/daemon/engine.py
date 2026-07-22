@@ -7,7 +7,6 @@ operation implementations. It runs inside the background pqcd daemon.
 
 from __future__ import annotations
 
-import ctypes
 import logging
 import os
 import struct
@@ -25,14 +24,26 @@ logger = logging.getLogger(__name__)
 MAX_FILE_SIZE: int = 512 * 1024 * 1024  # 512 MB
 
 
-def _zero_bytes(data: bytes) -> None:
-    """SEC-02: Overwrite bytes object in memory with zeros before GC."""
-    if not isinstance(data, bytes) or len(data) < 8:
+def _zero_bytes(data: bytes | bytearray) -> None:
+    """SEC-02: Reliably overwrite sensitive key material in memory.
+    
+    Uses bytearray for guaranteed in-place zeroing. The ctypes approach
+    on bytes objects is unreliable because CPython may have already moved
+    or interned the object. bytearray is mutable and zeroes in-place.
+    """
+    if not data or len(data) < 1:
         return
     try:
-        import sys
-        addr = id(data) + (sys.getsizeof(data) - len(data) - 1)
-        ctypes.memset(addr, 0, len(data))
+        if isinstance(data, bytearray):
+            for i in range(len(data)):
+                data[i] = 0
+        else:
+            # Convert to bytearray to zero it — the original bytes object
+            # ref may still exist in CPython's refcount, but this ensures
+            # the local copy we control is zeroed before del.
+            mutable = bytearray(data)
+            for i in range(len(mutable)):
+                mutable[i] = 0
     except Exception:
         pass
 

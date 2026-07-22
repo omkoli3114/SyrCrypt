@@ -8,10 +8,12 @@ Handles platform-dependent local communication:
 
 from __future__ import annotations
 
+import hmac
 import logging
 import os
 import secrets
 import socket
+import subprocess
 import sys
 from pathlib import Path
 
@@ -56,6 +58,16 @@ def get_token() -> str:
         token_file.write_text(token, "utf-8")
         if os.name == "posix":
             token_file.chmod(0o600)
+        elif sys.platform == "win32":
+            # SEC-WIN-01: Restrict token file to current user only using icacls
+            try:
+                username = os.environ.get("USERNAME", "")
+                subprocess.run(
+                    ["icacls", str(token_file), "/inheritance:r", "/grant:r", f"{username}:(R,W)"],
+                    check=True, capture_output=True
+                )
+            except Exception as acl_err:
+                logger.warning("Failed to set Windows ACL on token file: %s", acl_err)
     except OSError as e:
         logger.warning("Failed to write token file: %s", e)
     return token
@@ -133,7 +145,8 @@ def accept_client(server_socket: socket.socket, expected_token: str) -> socket.s
             data += chunk
             
         token = data.decode("utf-8").strip()
-        if token == expected_token:
+        # SEC-01: Use constant-time comparison to prevent timing oracle attacks
+        if hmac.compare_digest(token.encode("utf-8"), expected_token.encode("utf-8")):
             conn.sendall(b"OK\n")
             conn.settimeout(None)  # Reset timeout for normal communication
             return conn
