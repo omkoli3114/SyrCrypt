@@ -90,6 +90,9 @@
  broadencrypt stop
  ```
  
+ > **Windows note:** The daemon uses TCP loopback (127.0.0.1:27937) on Windows instead of a UNIX socket.
+ > If you see a Windows Firewall prompt when first starting the daemon, allow access for `python.exe` on **private networks only**.
+ 
  ### Python API
  
  ```python
@@ -280,6 +283,23 @@
  | Symmetric Encryption | **AES-256-GCM** | NIST SP 800-38D | 32 B (shared secret) |
  
  Both are **NIST-standardized**. No custom cryptography. No experimental algorithms.
+
+---
+
+## Platform Compatibility
+
+| Platform | Status | IPC Transport | Notes |
+|---|---|---|---|
+| **Linux** | ✅ Fully supported | UNIX domain socket | Recommended for production |
+| **macOS** | ✅ Fully supported | UNIX domain socket | |
+| **Windows 10/11** | ✅ Supported | TCP loopback (127.0.0.1:27937) | See [Windows notes](#windows-notes) |
+
+### Windows Notes
+
+- The daemon spawns as a hidden background process (`CREATE_NO_WINDOW`) and writes logs to `~/.broadencrypt/daemon.log`.
+- `socket.AF_UNIX` is not available on Windows; BroadEncrypt automatically uses TCP loopback instead.
+- The daemon process uses `CREATE_BREAKAWAY_FROM_JOB` to detach from the terminal's Windows Job Object, ensuring it survives after the launching shell exits.
+- If you encounter a firewall prompt, allow `python.exe` on **private networks only** — all traffic is loopback only and never leaves your machine.
  
  ---
  
@@ -351,6 +371,22 @@
  - [x] **v3.x** — Desktop Application (Tauri Dashboard & Drag-and-Drop)
  - [x] **v4.x** — Enterprise Management Server (Control Plane & Policy Engine)
  - [x] **v5.x** — Advanced Security (OS Keychain Key Sealing, Auto-rotation, and ML-DSA CA PKI)
+ 
+ ---
+ 
+ ## Changelog
+ 
+ ### Latest — Windows IPC Daemon Fixes
+ 
+ Three Windows-specific bugs that caused `broadencryptd` to crash immediately on startup were identified and fixed:
+ 
+ | Bug | Root Cause | Fix |
+ |---|---|---|
+ | `AttributeError: module 'socket' has no attribute 'AF_UNIX'` | `PQCServer.stop()` accessed `socket.AF_UNIX` unconditionally — this attribute does not exist on Windows | Guarded with `hasattr(socket, "AF_UNIX")` |
+ | Daemon exits silently after parent shell closes | `subprocess.Popen` inherits the terminal's Windows Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`), killing all child processes when the shell exits | Added `CREATE_BREAKAWAY_FROM_JOB` (0x01000000) to spawn flags |
+ | Daemon crashes with DEVNULL stderr | The `liboqs` C library writes to stderr at startup; a null C-level file descriptor caused a silent native crash | Redirected stdout/stderr to the daemon log file instead of `subprocess.DEVNULL` |
+ 
+ Additionally, the `run_daemon()` keepalive loop was made more robust by replacing `threads[0].join()` (which could raise `IndexError`) with a `threading.Event` wait loop.
  
  ---
  
