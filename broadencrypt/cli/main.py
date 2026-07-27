@@ -280,26 +280,37 @@ def start(
     from broadencrypt.daemon.ipc import get_ipc_dir
     try:
         log_path = get_ipc_dir() / "daemon.log"
-        log_file = open(log_path, "a", encoding="utf-8")
         if sys.platform == "win32":
-            # On Windows, we need DETACHED_PROCESS to fully detach the daemon
-            # subprocess.CREATE_NEW_PROCESS_GROUP = 512
-            # DETACHED_PROCESS = 8
-            creationflags = 0x00000200 | 0x00000008
+            # CREATE_NO_WINDOW (0x08000000): run without a console window.
+            # CREATE_BREAKAWAY_FROM_JOB (0x01000000): break away from the parent
+            # terminal's Windows Job Object so the daemon survives after the
+            # parent process exits (terminals set JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE).
+            # We must redirect stdout/stderr to the log file (not DEVNULL) because
+            # the oqs C library writes to stderr at startup and DEVNULL for a
+            # C-level file descriptor causes a crash/silent exit on Windows.
+            CREATE_NO_WINDOW = 0x08000000
+            CREATE_BREAKAWAY_FROM_JOB = 0x01000000
+            log_file = open(log_path, "a", encoding="utf-8")
             subprocess.Popen(
-                [sys.executable, "-u", "-m", "broadencrypt.daemon.daemon"],
-                creationflags=creationflags,
+                [
+                    sys.executable, "-u", "-m", "broadencrypt.daemon.daemon",
+                    "--log", str(log_path),
+                ],
+                creationflags=CREATE_NO_WINDOW | CREATE_BREAKAWAY_FROM_JOB,
+                stdin=subprocess.DEVNULL,
                 stdout=log_file,
                 stderr=log_file,
-                close_fds=False
+                close_fds=False,
             )
+            log_file.close()
         else:
+            log_file = open(log_path, "a", encoding="utf-8")
             subprocess.Popen(
                 [sys.executable, "-u", "-m", "broadencrypt.daemon.daemon"],
                 start_new_session=True,
                 stdout=log_file,
                 stderr=log_file,
-                close_fds=True
+                close_fds=True,
             )
             
         # Give it a second to start and bind socket

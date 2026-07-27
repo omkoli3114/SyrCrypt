@@ -54,7 +54,7 @@ class KeyManager:
     """
 
     def __init__(self, output_dir: str | Path = ".") -> None:
-        self.output_dir = Path(output_dir)
+        self.output_dir = Path(output_dir).expanduser()
 
     # ------------------------------------------------------------------
     # Saving

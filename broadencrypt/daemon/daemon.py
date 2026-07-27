@@ -87,8 +87,8 @@ class PQCServer:
                 pass
             self.server_socket = None
 
-        # Clean POSIX socket file
-        if self.socket_type == socket.AF_UNIX and isinstance(self.address, str):
+        # Clean POSIX socket file — AF_UNIX does not exist on Windows, guard with hasattr
+        if hasattr(socket, "AF_UNIX") and self.socket_type == socket.AF_UNIX and isinstance(self.address, str):
             if Path(self.address).exists():
                 try:
                     Path(self.address).unlink()
@@ -232,15 +232,23 @@ class PQCServer:
             self._enterprise_agent.record_event(event_type, file_path, status, detail)
 
 
-def run_daemon() -> None:
+def run_daemon(log_path: str | None = None) -> None:
     """Blocking entry point to run the daemon server."""
-    logging.basicConfig(level=logging.INFO)
+    handlers: list[logging.Handler] = []
+    if log_path:
+        # When spawned with DEVNULL stdio (Windows background mode), write log to file
+        handlers.append(logging.FileHandler(log_path, encoding="utf-8"))
+    else:
+        handlers.append(logging.StreamHandler())
+    logging.basicConfig(level=logging.INFO, handlers=handlers,
+                        format="%(levelname)s:%(name)s:%(message)s")
     server = PQCServer()
+    stop_event = threading.Event()
     try:
         server.start()
-        # Keep main thread alive
+        # Keep main thread alive until is_running is cleared (e.g. stop_daemon RPC)
         while server.is_running:
-            server.threads[0].join(timeout=1.0)
+            stop_event.wait(timeout=1.0)
     except KeyboardInterrupt:
         pass
     except Exception as e:
@@ -251,4 +259,9 @@ def run_daemon() -> None:
 
 
 if __name__ == "__main__":
-    run_daemon()
+    import argparse
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--log", default=None, help="Path to log file (used when spawned with DEVNULL stdio)")
+    args, _ = parser.parse_known_args()
+    run_daemon(log_path=args.log)
+
