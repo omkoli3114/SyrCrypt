@@ -9,6 +9,15 @@ Import surface for end users::
 Everything else is considered an internal implementation detail.
 """
 
+try:
+    import oqs  # noqa: F401
+except ImportError:
+    raise ImportError(
+        "BroadEncrypt requires liboqs-python, which is not on PyPI.\n"
+        "Install it first:\n\n"
+        "  pip install git+https://github.com/open-quantum-safe/liboqs-python.git\n"
+    ) from None
+
 from broadencrypt._version import __version__
 from broadencrypt.client import Client
 from broadencrypt.exceptions import (

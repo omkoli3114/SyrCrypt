@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "broadencrypt"
-version = "0.1.0"
+version = "1.0.0"
 description = "A production-quality local Post-Quantum Cryptography SDK for developers"
 readme = "README.md"
 license = { file = "LICENSE" }
-authors = [{ name = "BroadEncrypt Contributors" }]
+authors = [{ name = "BroadEncrypt Contributors", email = "omkoli3114@gmail.com" }]
 keywords = ["post-quantum", "cryptography", "ML-KEM", "AES-GCM", "encryption", "security"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
@@ -19,11 +19,13 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Security :: Cryptography",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Typing :: Typed",
 ]
-requires-python = ">=3.9"
+requires-python = ">=3.9,<4"
 dependencies = [
     "cryptography>=42.0.0",
     "typer>=0.12.0",
@@ -44,10 +46,14 @@ Homepage = "https://github.com/omkoli3114/BroadEncrypt"
 Repository = "https://github.com/omkoli3114/BroadEncrypt"
 Issues = "https://github.com/omkoli3114/BroadEncrypt/issues"
 Documentation = "https://github.com/omkoli3114/BroadEncrypt/tree/main/docs"
+Changelog = "https://github.com/omkoli3114/BroadEncrypt/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["broadencrypt*"]
+
+[tool.setuptools.package-data]
+broadencrypt = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -56,3 +62,4 @@ addopts = "-v --tb=short"
 [tool.coverage.run]
 source = ["broadencrypt"]
 omit = ["tests/*"]
+
